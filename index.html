@@ -3,372 +3,447 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f4c5c">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <title>Vorsorge-Planer</title>
-<style>
-:root{
-  --bg:#0b1320;--card:#131f33;--card2:#1a2942;--border:#263959;
-  --text:#eef4fb;--muted:#9cb0c9;--accent:#2ec4b6;--accent2:#ee9b00;
-  --danger:#ef476f;--ok:#06d6a0;--blue:#4ea8de;--purple:#9b72cf;--teal:#0a9396;
-  --radius:14px;--nav-h:64px;
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45}
-body{padding-bottom:calc(var(--nav-h) + 20px + env(safe-area-inset-bottom))}
-header{position:sticky;top:0;z-index:20;background:rgba(11,19,32,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:10px 14px}
-.head-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}
-.brand img{width:28px;height:28px;border-radius:7px}
-.toggle-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
-.chk{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);padding:5px 10px;border-radius:999px;cursor:pointer;user-select:none}
-.chk input{accent-color:var(--accent);width:16px;height:16px;margin:0}
-.chk strong{color:var(--text);font-weight:600}
-main{max-width:960px;margin:0 auto;padding:12px 14px}
-.tab{display:none}.tab.active{display:block}
-.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
-.card h2{margin:0 0 8px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.card h3{margin:12px 0 6px;font-size:14px;color:var(--accent);font-weight:600}
-.sub{font-size:12.5px;color:var(--muted);margin:0 0 10px}
-.warn{background:rgba(238,155,0,.12);border:1px solid rgba(238,155,0,.45);color:#ffd166;border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:10px}
-.info{background:rgba(46,196,182,.10);border:1px solid rgba(46,196,182,.35);color:#b7f0ea;border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:10px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media(max-width:640px){.grid3{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
-.kpi{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
-.kpi .lbl{font-size:12px;color:var(--muted)}
-.kpi .val{font-size:20px;font-weight:700;margin-top:2px}
-.kpi .det{font-size:11.5px;color:var(--muted);margin-top:2px}
-.ok{color:var(--ok)}.bad{color:var(--danger)}.hi{color:var(--accent2)}
-.path-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
-@media(max-width:720px){.path-cards{grid-template-columns:1fr}}
-.path-card{background:var(--card2);border:2px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;transition:.15s}
-.path-card.sel{border-color:var(--accent);background:rgba(46,196,182,.11)}
-.path-card .ptitle{font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center}
-.badge{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--border);color:var(--text)}
-.path-card.sel .badge{background:var(--accent);color:#062026;font-weight:700}
-.path-card .pnum{font-size:19px;font-weight:700;margin:6px 0 2px}
-.path-card .pmeta{font-size:12px;color:var(--muted)}
-.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
-.field label{font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
-.field label span{color:var(--text);font-weight:600}
-input[type=number],input[type=text],select,textarea{
-  width:100%;background:#0e1726;color:var(--text);border:1px solid var(--border);
-  border-radius:9px;padding:8px 10px;font-size:14px;font-family:inherit
-}
-input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.btn{background:var(--accent);color:#052126;border:none;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13.5px;cursor:pointer}
-.btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--border)}
-.btn.dan{background:rgba(239,71,111,.18);color:#ff8fa3;border:1px solid rgba(239,71,111,.45)}
-.chart-wrap{position:relative;width:100%;overflow:hidden}
-canvas{width:100%;height:280px;display:block;border-radius:10px;background:#0e1726}
-.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:8px}
-.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.tip{margin-top:8px;padding:9px 11px;background:var(--card2);border:1px solid var(--border);border-radius:10px;font-size:12.5px;color:var(--text)}
-.tbl-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th,td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left}
-th{color:var(--muted);font-weight:600;background:rgba(255,255,255,.02)}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:rgba(13,22,38,.97);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr)}
-nav button{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;cursor:pointer;padding:6px 2px}
-nav button .ico{font-size:18px;line-height:1}
-nav button.active{color:var(--accent);font-weight:700}
-details{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:8px 11px;margin-bottom:8px}
-details summary{cursor:pointer;font-weight:600;font-size:13.5px}
-.small{font-size:11.5px;color:var(--muted)}
-.breakdown{background:#0e1726;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:12.5px}
-.breakdown div{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.05)}
-.breakdown div:last-child{border-bottom:none;font-weight:700;padding-top:5px}
-</style>
+<link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <header>
-  <div class="head-top">
-    <div class="brand"><img src="./icon.svg" alt=""><span>Vorsorge-Planer</span></div>
-    <div class="row">
-      <button class="btn sec" id="installBtn" style="display:none;padding:6px 10px;font-size:12px">📲 App installieren</button>
-      <span class="badge" id="modeBadge">Kaufkraft 2026</span>
+  <div class="head-inner">
+    <div class="head-top">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <span>Vorsorge</span>
+      </div>
+      <div class="head-actions">
+        <button class="pill-btn" id="installBtn" style="display:none">App laden</button>
+        <button class="pill-toggle" id="btnRealMode" title="Zwischen Kaufkraft 2026 und Nominal umschalten">Kaufkraft 2026</button>
+        <button class="pill-toggle" id="btnGoalReal" title="Zielrente wächst mit Inflation">Ziel +Infl.</button>
+      </div>
     </div>
-  </div>
-  <div class="toggle-row">
-    <label class="chk"><input type="checkbox" id="chkReal"><span><strong>Inflationsbereinigt</strong> (Kaufkraft 2026)</span></label>
-    <label class="chk"><input type="checkbox" id="chkGoalReal"><span><strong>Ziel wächst mit Inflation</strong></span></label>
+    <div class="seg-control" id="pathSeg">
+      <button data-path="A" class="active">Weg A · Beamter</button>
+      <button data-path="B">Weg B · Altersgeld</button>
+      <button data-path="C">Weg C · Nachvers.</button>
+    </div>
   </div>
 </header>
 
 <main>
-  <!-- TAB 1: VERGLEICH -->
+  <!-- TAB 1: ÜBERSICHT (Trade Republic Style) -->
   <section class="tab active" id="tab-overview">
     <div id="warnBox"></div>
-    <div class="card">
-      <h2>Statusweg wählen &amp; vergleichen <span class="small" id="priceLabel"></span></h2>
-      <p class="sub">Tippe einen Weg an, um ihn in allen Charts und in der Brücke im Detail zu sehen.</p>
-      <div class="path-cards" id="pathCards"></div>
-      <div class="grid3" id="topKpis"></div>
+
+    <!-- HERO BLOCK -->
+    <div class="hero">
+      <div class="hero-label" id="heroLabel">Haushalts-Netto nach PKV · Alter 67</div>
+      <div class="hero-value" id="heroValue">— €</div>
+      <div class="hero-delta" id="heroDelta"></div>
+      <div class="hero-sub" id="heroSub"></div>
     </div>
 
+    <!-- INTERACTIVE INCOME CHART WITH SCRUBBER -->
     <div class="card">
-      <h2>Monatliches Haushalts-Netto (Alter 50–100)</h2>
-      <p class="sub">Tippe auf einen Balken für die genaue Aufteilung nach Baustein, Depot-Entsparen, PKV und Ziel-Differenz.</p>
+      <div class="card-head">
+        <div>
+          <h2>Einkommensverlauf</h2>
+          <p class="sub">Finger oder Maus über das Diagramm ziehen für Live-Details</p>
+        </div>
+        <div class="mini-pills" id="incRangePills">
+          <button data-range="50-100" class="active">50–100</button>
+          <button data-range="60-95">60–95</button>
+          <button data-range="65-85">65–85</button>
+        </div>
+      </div>
+      <div class="scrub-bar" id="incomeScrubInfo"></div>
       <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
       <div class="legend">
-        <span><i style="background:#0a9396"></i>Pension / Altersgeld / GRV (A)</span>
-        <span><i style="background:#4ea8de"></i>GRV + VBL (B)</span>
-        <span><i style="background:#ee9b00"></i>Dividenden netto</span>
-        <span><i style="background:#06d6a0"></i>Depot-Entsparen netto</span>
-        <span><i style="background:#9b72cf"></i>AVD netto</span>
-        <span><i style="background:#ef476f"></i>Ziel-Linie</span>
+        <span><i style="background:#ffffff"></i>Person A</span>
+        <span><i style="background:#5e9eff"></i>Person B</span>
+        <span><i style="background:#ffb800"></i>Dividenden</span>
+        <span><i style="background:#00d68f"></i>Entsparen</span>
+        <span><i style="background:#b185ff"></i>AVD</span>
+        <span><i style="background:#ff4d5a"></i>Ziel + PKV</span>
       </div>
-      <div class="tip" id="chartTip">Tippe auf ein Lebensalter im Diagramm für Details.</div>
     </div>
 
+    <!-- KPI STRIP -->
+    <div class="kpi-grid" id="topKpis"></div>
+
+    <!-- INTERACTIVE WEALTH CHART WITH SCRUBBER -->
     <div class="card">
-      <h2>Vermögensübersicht: Depot &amp; AVD <span class="small" id="wealthModeLbl"></span></h2>
-      <p class="sub">Anspar- und Entsparphase von heute bis Alter 100 – inkl. Depot-Abschmelzung auf deinen Ziel-Restbetrag. Tippe auf ein Alter für Details.</p>
-      <div class="grid3" id="wealthKpis" style="margin-bottom:10px"></div>
+      <div class="card-head">
+        <div>
+          <h2>Vermögensverlauf</h2>
+          <p class="sub" id="wealthSub">Depot &amp; AVD inkl. Entsparphase</p>
+        </div>
+        <div class="mini-pills" id="wealthStylePills">
+          <button data-wstyle="area" class="active">Kurve</button>
+          <button data-wstyle="bar">Balken</button>
+        </div>
+      </div>
+      <div class="scrub-bar" id="wealthScrubInfo"></div>
       <div class="chart-wrap"><canvas id="wealthChart"></canvas></div>
       <div class="legend">
-        <span><i style="background:#ee9b00"></i>Dividendendepot (Anspar → Entsparen auf Ziel-Restbetrag)</span>
-        <span><i style="background:#9b72cf"></i>AVD-Bestand (Anspar → Abschmelzung bis Endalter)</span>
+        <span><i style="background:#00d68f"></i>Gesamtvermögen</span>
+        <span><i style="background:#ffb800"></i>Dividendendepot</span>
+        <span><i style="background:#b185ff"></i>AVD-Bestand</span>
       </div>
-      <div class="tip" id="wealthTip">Tippe auf ein Lebensalter im Vermögens-Diagramm für Details.</div>
-      <div class="tbl-wrap" style="margin-top:10px"><table id="wealthTbl"></table></div>
+      <div class="kpi-grid compact" id="wealthKpis" style="margin-top:12px"></div>
     </div>
 
+    <!-- PATH QUICK CARDS -->
     <div class="card">
-      <h2>Meilensteine im gewählten Weg</h2>
+      <div class="card-head">
+        <h2>Alle drei Wege im Überblick</h2>
+        <span class="badge" id="priceLabel">Kaufkraft 2026</span>
+      </div>
+      <div class="path-list" id="pathCards"></div>
+    </div>
+
+    <!-- MILESTONES -->
+    <div class="card">
+      <h2>Meilensteine</h2>
       <div class="tbl-wrap"><table id="milestoneTbl"></table></div>
     </div>
   </section>
 
-  <!-- TAB 2: PHASEN & STELLSCHRAUBEN -->
+  <!-- TAB 2: ANALYSE & STATISTIKEN -->
+  <section class="tab" id="tab-analytics">
+    <div class="seg-control sub-seg" id="anaSeg">
+      <button data-sub="charts" class="active">Statistiken</button>
+      <button data-sub="bridge">Brücke &amp; PKV</button>
+      <button data-sub="stress">Sensitivität</button>
+    </div>
+
+    <!-- SUB 1: DEEP ANALYTICS -->
+    <div class="subtab active" id="sub-charts">
+      <div class="kpi-grid" id="lifeStatsKpis"></div>
+
+      <!-- WAY COMPARISON MULTI-LINE CHART -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Weg A vs. B vs. C</h2>
+            <p class="sub">Direkter Kurvenvergleich mit Live-Scrubber</p>
+          </div>
+          <div class="mini-pills" id="cmpMetricPills">
+            <button data-metric="net" class="active">Netto/M.</button>
+            <button data-metric="wealth">Vermögen</button>
+            <button data-metric="cum">Kumuliert</button>
+          </div>
+        </div>
+        <div class="scrub-bar" id="cmpScrubInfo"></div>
+        <div class="chart-wrap"><canvas id="compareChart"></canvas></div>
+        <div class="legend">
+          <span><i style="background:#00d68f"></i>Weg A (Beamter)</span>
+          <span><i style="background:#ffb800"></i>Weg B (Altersgeld)</span>
+          <span><i style="background:#5e9eff"></i>Weg C (Nachvers.)</span>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE DONUT: INCOME MIX AT ANY AGE -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Einkommens-Mix</h2>
+            <p class="sub">Zusammensetzung für jedes beliebige Lebensalter</p>
+          </div>
+          <span class="badge" id="donutAgeBadge">Alter 67</span>
+        </div>
+        <div class="field" style="margin-bottom:12px">
+          <input type="range" id="donutAgeSlider" min="50" max="100" step="1" value="67">
+        </div>
+        <div class="donut-layout">
+          <div class="donut-wrap"><canvas id="donutChart"></canvas></div>
+          <div class="donut-list" id="donutList"></div>
+        </div>
+      </div>
+
+      <!-- DEPOT GROWTH DECOMPOSITION -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Zinseszins-Zerlegung Depot</h2>
+            <p class="sub" id="decompSub">Woher kommt dein Depotvermögen zum Entspar-Start?</p>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="decompChart" style="height:210px"></canvas></div>
+        <div class="breakdown" id="decompStats"></div>
+      </div>
+
+      <!-- WEALTH TABLE -->
+      <div class="card">
+        <h2>Vermögens-Meilensteine (Depot &amp; AVD)</h2>
+        <div class="tbl-wrap"><table id="wealthTbl"></table></div>
+      </div>
+    </div>
+
+    <!-- SUB 2: BRÜCKE & PKV -->
+    <div class="subtab" id="sub-bridge">
+      <div class="card">
+        <h2 id="bridgeTitle">Brückenjahre &amp; Verlauf</h2>
+        <div class="kpi-grid compact" id="bridgeKpis" style="margin-bottom:12px"></div>
+        <div class="tbl-wrap"><table id="bridgeTbl"></table></div>
+      </div>
+    </div>
+
+    <!-- SUB 3: SENSITIVITÄT / STRESSTEST -->
+    <div class="subtab" id="sub-stress">
+      <div class="card">
+        <h2>Rendite- &amp; Inflations-Stresstest</h2>
+        <p class="sub">Wie reagiert dein gewählter Weg (Netto mit 67 &amp; Depot zum Entspar-Start) bei veränderter Rendite oder Inflation?</p>
+        <div class="tbl-wrap"><table id="stressTbl"></table></div>
+      </div>
+      <div class="card">
+        <h2>Ruhestands-Bilanz (ab Arbeitsende bis 100)</h2>
+        <div class="breakdown" id="balanceSheet"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PHASEN & STELLSCHRAUBEN -->
   <section class="tab" id="tab-phases">
     <div class="card">
       <h2>Zielrente &amp; Inflation</h2>
       <div class="grid2">
         <div class="field">
-          <label>Monatliches Haushaltsziel netto (€) <span id="v_goalMonthly"></span></label>
+          <label>Haushaltsziel netto / Monat <span id="v_goalMonthly"></span></label>
           <input type="range" id="goalMonthly" min="2500" max="8000" step="100">
         </div>
         <div class="field">
-          <label>Inflation p.a. (%) <span id="v_inflation"></span></label>
+          <label>Inflation p.a. <span id="v_inflation"></span></label>
           <input type="range" id="inflation" min="0" max="5" step="0.1">
         </div>
       </div>
-      <div class="small" id="goalExplain"></div>
+      <div class="note" id="goalExplain"></div>
     </div>
 
     <div class="card">
       <h2>Arbeitsende &amp; Leistungsbeginn</h2>
-      <p class="sub">Du bestimmst frei, wann du aufhörst zu arbeiten – sowohl als Beamter (Weg A) als auch bei Ausstieg mit Altersgeld / Nachversicherung (Weg B &amp; C).</p>
+      <p class="sub">Bestimme frei, wann du aufhörst zu arbeiten – als Beamter (Weg A) oder bei Ausstieg (Weg B/C).</p>
       <div class="grid2">
-        <div class="field"><label>Weg A: Ruhestandsalter (63–67) <span id="v_retireAgeA"></span></label><input type="range" id="retireAgeA" min="63" max="67" step="1"></div>
-        <div class="field"><label>Weg B/C: Arbeitsende / Ausstieg (50–67) <span id="v_exitAge"></span></label><input type="range" id="exitAge" min="50" max="67" step="1"></div>
-        <div class="field"><label>Weg B/C: Leistungsbeginn Altersgeld/GRV</label>
+        <div class="field"><label>Weg A: Ruhestandsalter <span id="v_retireAgeA"></span></label><input type="range" id="retireAgeA" min="63" max="67" step="1"></div>
+        <div class="field"><label>Weg B/C: Ausstiegsalter <span id="v_exitAge"></span></label><input type="range" id="exitAge" min="50" max="67" step="1"></div>
+        <div class="field"><label>Weg B/C: Leistungsbeginn</label>
           <select id="benefitStartBC"><option value="63">63 (14,4 % Abschlag)</option><option value="65">65 (7,2 % Abschlag)</option><option value="67">67 (0 % Abschlag)</option></select>
         </div>
-        <div class="field"><label>Brückenjahre in Weg B/C</label>
-          <div class="info" id="bridgeLenInfo" style="margin:0;padding:7px 10px"></div>
+        <div class="field"><label>Brückenjahre (Weg B/C)</label>
+          <div class="info-pill" id="bridgeLenInfo"></div>
         </div>
       </div>
     </div>
 
     <div class="card">
       <h2>Stufenweise Teilzeit &amp; Sparraten (Person A)</h2>
-      <p class="sub">Bis zu drei aufeinanderfolgende Arbeitszeit- und Spar-Phasen bis zum jeweiligen Arbeitsende.</p>
       <div class="grid2">
-        <div class="field"><label>Phase 1: heute bis Alter <span id="v_p1End"></span></label><input type="range" id="p1End" min="45" max="65" step="1"></div>
-        <div class="field"><label>Phase 1: Arbeitszeit (%) <span id="v_p1Pct"></span></label><input type="range" id="p1Pct" min="50" max="100" step="5"></div>
-        <div class="field"><label>Phase 1: Depot-Sparrate (€/Monat)</label><input type="number" id="p1Save" min="0" step="50"></div>
-        <div class="field"><label>Phase 2: danach bis Alter <span id="v_p2End"></span></label><input type="range" id="p2End" min="46" max="66" step="1"></div>
-        <div class="field"><label>Phase 2: Arbeitszeit (%) <span id="v_p2Pct"></span></label><input type="range" id="p2Pct" min="0" max="100" step="5"></div>
-        <div class="field"><label>Phase 2: Depot-Sparrate (€/Monat)</label><input type="number" id="p2Save" min="0" step="50"></div>
-        <div class="field"><label>Phase 3: danach Arbeitszeit (%) <span id="v_p3Pct"></span></label><input type="range" id="p3Pct" min="0" max="100" step="5"></div>
-        <div class="field"><label>Phase 3: Depot-Sparrate (€/Monat)</label><input type="number" id="p3Save" min="0" step="50"></div>
+        <div class="field"><label>Phase 1: bis Alter <span id="v_p1End"></span></label><input type="range" id="p1End" min="45" max="65" step="1"></div>
+        <div class="field"><label>Phase 1: Arbeitszeit <span id="v_p1Pct"></span></label><input type="range" id="p1Pct" min="50" max="100" step="5"></div>
+        <div class="field"><label>Phase 1: Depot-Sparrate (€/M.)</label><input type="number" id="p1Save" min="0" step="50"></div>
+        <div class="field"><label>Phase 2: bis Alter <span id="v_p2End"></span></label><input type="range" id="p2End" min="46" max="66" step="1"></div>
+        <div class="field"><label>Phase 2: Arbeitszeit <span id="v_p2Pct"></span></label><input type="range" id="p2Pct" min="0" max="100" step="5"></div>
+        <div class="field"><label>Phase 2: Depot-Sparrate (€/M.)</label><input type="number" id="p2Save" min="0" step="50"></div>
+        <div class="field"><label>Phase 3: Arbeitszeit <span id="v_p3Pct"></span></label><input type="range" id="p3Pct" min="0" max="100" step="5"></div>
+        <div class="field"><label>Phase 3: Depot-Sparrate (€/M.)</label><input type="number" id="p3Save" min="0" step="50"></div>
       </div>
-      <div class="info" id="phaseSummary"></div>
+      <div class="info-pill" id="phaseSummary"></div>
     </div>
 
     <div class="card">
       <h2>Teilzeit Person B</h2>
       <div class="grid3">
-        <div class="field"><label>Person B: Teilzeit ab Alter <span id="v_bRedAge"></span></label><input type="range" id="bRedAge" min="45" max="67" step="1"></div>
-        <div class="field"><label>Person B: Quote vorher (%) <span id="v_bPctBefore"></span></label><input type="range" id="bPctBefore" min="50" max="100" step="5"></div>
-        <div class="field"><label>Person B: Quote nachher (%) <span id="v_bPctAfter"></span></label><input type="range" id="bPctAfter" min="0" max="100" step="5"></div>
+        <div class="field"><label>Teilzeit ab Alter <span id="v_bRedAge"></span></label><input type="range" id="bRedAge" min="45" max="67" step="1"></div>
+        <div class="field"><label>Quote vorher <span id="v_bPctBefore"></span></label><input type="range" id="bPctBefore" min="50" max="100" step="5"></div>
+        <div class="field"><label>Quote nachher <span id="v_bPctAfter"></span></label><input type="range" id="bPctAfter" min="0" max="100" step="5"></div>
       </div>
     </div>
   </section>
 
-  <!-- TAB 3: BAUSTEINE -->
+  <!-- TAB 4: BAUSTEINE -->
   <section class="tab" id="tab-modules">
     <details open>
-      <summary>1. Beamtenversorgung Sachsen / Altersgeld / Nachversicherung (Person A)</summary>
-      <div class="grid2" style="margin-top:10px">
-        <div class="field"><label>Aktuelles Alter (Jahre)</label><input type="number" id="currentAge" step="0.1" min="25" max="64"></div>
-        <div class="field"><label>Bestandsdienstjahre heute</label><input type="number" id="baseServiceYears" step="0.0001"></div>
-        <div class="field"><label>Ziel-Besoldung / Zukunftsbasis</label>
-          <select id="salaryPreset">
-            <option value="a10_end">A10 Endstufe 11 + §61 + Sonderz. (5.241,16 € o. Ehe)</option>
-            <option value="a10_s8">A10 Stufe 8 + Sonderz. (4.760,03 € o. Ehe)</option>
-            <option value="a10_s9">A10 Stufe 9 + Sonderz. (4.883,46 € o. Ehe)</option>
-            <option value="a11_end">A11 Endstufe + §61 + Sonderz. (ca. 5.790 € o. Ehe)</option>
-          </select>
+      <summary><span>1. Beamtenversorgung / Altersgeld / GRV (Person A)</span></summary>
+      <div class="det-body">
+        <div class="grid2">
+          <div class="field"><label>Aktuelles Alter (Jahre)</label><input type="number" id="currentAge" step="0.1" min="25" max="64"></div>
+          <div class="field"><label>Bestandsdienstjahre heute</label><input type="number" id="baseServiceYears" step="0.0001"></div>
+          <div class="field"><label>Ziel-Besoldung / Zukunftsbasis</label>
+            <select id="salaryPreset">
+              <option value="a10_end">A10 Endstufe 11 + §61 + Sonderz. (5.241,16 €)</option>
+              <option value="a10_s8">A10 Stufe 8 + Sonderz. (4.760,03 €)</option>
+              <option value="a10_s9">A10 Stufe 9 + Sonderz. (4.883,46 €)</option>
+              <option value="a11_end">A11 Endstufe + §61 + Sonderz. (ca. 5.790 €)</option>
+            </select>
+          </div>
+          <div class="field"><label>Eheanteil Familienzuschlag (Weg A)</label>
+            <select id="spouseShare"><option value="1">100 % (279,58 €)</option><option value="0.5">50 % (139,79 €)</option><option value="0">0 % (0 €)</option></select>
+          </div>
+          <div class="field"><label>Besoldungsdynamik p.a. <span id="v_pensionDyn"></span></label><input type="range" id="pensionDyn" min="0" max="4" step="0.1"></div>
+          <div class="field"><label>Auslandseinsatz-Bonus (+0,5014 J.)</label>
+            <select id="missionBonus"><option value="0">Nein (Hauptannahme)</option><option value="1">Ja (+0,5014 J.)</option></select>
+          </div>
+          <div class="field"><label>Kindererziehungszuschlag (§ 57, €/M.)</label><input type="number" id="childSup" min="0" step="10"></div>
+          <div class="field"><label>Weg C: SaZ-Zuschlag +20 % (§ 181 Abs. 2a)</label>
+            <select id="sazBonus20"><option value="1">Ja (Aufschub nach 2015)</option><option value="0">Nein</option></select>
+          </div>
+          <div class="field"><label>Weg C: GRV-Modell (EP-Niveau)</label>
+            <select id="grvScenario"><option value="low">Vorsichtig (ca. 35,6 EP)</option><option value="mid">Mittelmodell (ca. 42,2 EP)</option><option value="high">Hoch (ca. 48,7 EP)</option></select>
+          </div>
+          <div class="field"><label>Weg C: Freiwillige Beiträge bis 65</label>
+            <select id="voluntary65"><option value="0">Nein (Grundmodell)</option><option value="1">Ja (0 % Abschlag ab 65)</option></select>
+          </div>
         </div>
-        <div class="field"><label>Eheanteil Familienzuschlag (Weg A)</label>
-          <select id="spouseShare"><option value="1">100 % (279,58 €)</option><option value="0.5">50 % (139,79 €)</option><option value="0">0 % (0 €)</option></select>
-        </div>
-        <div class="field"><label>Besoldungsdynamik p.a. (%) <span id="v_pensionDyn"></span></label><input type="range" id="pensionDyn" min="0" max="4" step="0.1"></div>
-        <div class="field"><label>Auslandseinsatz-Bonus (+0,5014 J.)</label>
-          <select id="missionBonus"><option value="0">Nein (0 – Hauptannahme)</option><option value="1">Ja (+0,5014 J. Sensitivität)</option></select>
-        </div>
-        <div class="field"><label>Kindererziehungszuschlag (§ 57, €/Monat)</label><input type="number" id="childSup" min="0" step="10"></div>
-        <div class="field"><label>Weg C: SaZ-Zuschlag +20 % (§ 181 Abs. 2a)</label>
-          <select id="sazBonus20"><option value="1">Ja (bei Aufschub nach 2015)</option><option value="0">Nein (ohne 20-%-Zuschlag)</option></select>
-        </div>
-        <div class="field"><label>Weg C: GRV-Modell (EP-Niveau)</label>
-          <select id="grvScenario"><option value="low">Vorsichtig (ca. 35,6 EP)</option><option value="mid">Mittelmodell (ca. 42,2 EP)</option><option value="high">Hoch (ca. 48,7 EP)</option></select>
-        </div>
-        <div class="field"><label>Weg C: Freiwillige Beiträge bis 65 (45 J. → 0 % Abschlag ab 65)</label>
-          <select id="voluntary65"><option value="0">Nein (Grundmodell)</option><option value="1">Ja (abschlagsfrei ab 65)</option></select>
-        </div>
+        <div class="note" id="pensionDetail"></div>
       </div>
-      <div class="small" id="pensionDetail"></div>
     </details>
 
     <details open>
-      <summary>2. Dividendendepot (Ansparen, Dividenden &amp; Entsparen auf Ziel-Restbetrag)</summary>
-      <div class="grid2" style="margin-top:10px">
-        <div class="field"><label>Aktueller Marktwert (€)</label><input type="number" id="depotValue" step="500" min="0"></div>
-        <div class="field"><label>Bisherige Einzahlungen gesamt (€)</label><input type="number" id="depotPaidIn" step="500" min="0"></div>
-        <div class="field"><label>Gesamtrendite brutto p.a. (Kurs + Div., %) <span id="v_depotTotalRet"></span></label><input type="range" id="depotTotalRet" min="2" max="11" step="0.1"></div>
-        <div class="field"><label>Brutto-Dividendenrendite p.a. (%) <span id="v_divGrossYield"></span></label><input type="range" id="divGrossYield" min="1" max="7" step="0.05"></div>
-        <div class="field"><label>Entnahme-Startalter Dividenden <span id="v_divStartAge"></span></label><input type="range" id="divStartAge" min="50" max="70" step="1"></div>
-        <div class="field"><label>Sparerpauschbetrag gemeinsam (€/Jahr)</label><input type="number" id="taxAllowance" step="100" min="0"></div>
-      </div>
-      <h3>Depot-Entsparen (Kapitalentnahme)</h3>
-      <div class="grid2">
-        <div class="field"><label>Kapital-Entsparen aktivieren</label>
-          <select id="depotDrawEnabled">
-            <option value="1">Ja – auf Ziel-Restbetrag entsparen</option>
-            <option value="0">Nein – nur Dividenden entnehmen</option>
-          </select>
+      <summary><span>2. Dividendendepot &amp; Entsparen</span></summary>
+      <div class="det-body">
+        <div class="grid2">
+          <div class="field"><label>Aktueller Marktwert (€)</label><input type="number" id="depotValue" step="500" min="0"></div>
+          <div class="field"><label>Bisherige Einzahlungen (€)</label><input type="number" id="depotPaidIn" step="500" min="0"></div>
+          <div class="field"><label>Gesamtrendite brutto p.a. <span id="v_depotTotalRet"></span></label><input type="range" id="depotTotalRet" min="2" max="11" step="0.1"></div>
+          <div class="field"><label>Brutto-Dividendenrendite p.a. <span id="v_divGrossYield"></span></label><input type="range" id="divGrossYield" min="1" max="7" step="0.05"></div>
+          <div class="field"><label>Startalter Dividenden <span id="v_divStartAge"></span></label><input type="range" id="divStartAge" min="50" max="70" step="1"></div>
+          <div class="field"><label>Sparerpauschbetrag (€/Jahr)</label><input type="number" id="taxAllowance" step="100" min="0"></div>
         </div>
-        <div class="field"><label>Ziel-Restbetrag (€)</label><input type="number" id="depotTargetEnd" step="10000" min="0"></div>
-        <div class="field"><label>Basis des Ziel-Restbetrags</label>
-          <select id="depotTargetReal">
-            <option value="1">Kaufkraft heute (wächst mit Inflation)</option>
-            <option value="0">Fester Nominalbetrag</option>
-          </select>
+        <h3>Kapital-Entsparen auf Ziel-Restbetrag</h3>
+        <div class="grid2">
+          <div class="field"><label>Kapital-Entsparen</label>
+            <select id="depotDrawEnabled">
+              <option value="1">Aktiv – auf Ziel-Restbetrag entsparen</option>
+              <option value="0">Aus – nur Dividenden entnehmen</option>
+            </select>
+          </div>
+          <div class="field"><label>Ziel-Restbetrag (€)</label><input type="number" id="depotTargetEnd" step="10000" min="0"></div>
+          <div class="field"><label>Basis des Ziel-Restbetrags</label>
+            <select id="depotTargetReal">
+              <option value="1">Kaufkraft heute (wächst mit Inflation)</option>
+              <option value="0">Fester Nominalbetrag</option>
+            </select>
+          </div>
+          <div class="field"><label>Entspar-Startalter <span id="v_depotDrawStart"></span></label><input type="range" id="depotDrawStart" min="50" max="85" step="1"></div>
+          <div class="field"><label>Entspar-Endalter <span id="v_depotDrawEnd"></span></label><input type="range" id="depotDrawEnd" min="75" max="100" step="1"></div>
         </div>
-        <div class="field"><label>Entspar-Startalter Depot <span id="v_depotDrawStart"></span></label><input type="range" id="depotDrawStart" min="50" max="85" step="1"></div>
-        <div class="field"><label>Entspar-Endalter Depot <span id="v_depotDrawEnd"></span></label><input type="range" id="depotDrawEnd" min="75" max="100" step="1"></div>
+        <div class="note" id="depotDetail"></div>
+        <div class="breakdown" id="depotBreakdown"></div>
       </div>
-      <div class="small" id="depotDetail"></div>
-      <div class="breakdown" id="depotBreakdown"></div>
-    </details>
-
-    <details open>
-      <summary>3. Altersvorsorgedepot (AVD ab 2027, konstant + Förderung)</summary>
-      <div class="grid2" style="margin-top:10px">
-        <div class="field"><label>Beitrag Person A (€/Monat) <span id="v_avdA"></span></label><input type="range" id="avdA" min="0" max="300" step="10"></div>
-        <div class="field"><label>Beitrag Person B (€/Monat) <span id="v_avdB"></span></label><input type="range" id="avdB" min="0" max="300" step="10"></div>
-        <div class="field"><label>Riester-Übertrag 2027 gesamt (€)</label><input type="number" id="riesterTransfer" step="500" min="0"></div>
-        <div class="field"><label>Ansparrendite p.a. (%) <span id="v_avdAccRet"></span></label><input type="range" id="avdAccRet" min="2" max="9" step="0.1"></div>
-        <div class="field"><label>Kinderzulage Kind 1 (Jahre ab 2027) <span id="v_child1Yrs"></span></label><input type="range" id="child1Yrs" min="0" max="10" step="1"></div>
-        <div class="field"><label>Kinderzulage Kind 2 (Jahre ab 2027) <span id="v_child2Yrs"></span></label><input type="range" id="child2Yrs" min="0" max="12" step="1"></div>
-        <div class="field"><label>Auszahlungsstart (65–70) <span id="v_avdStart"></span></label><input type="range" id="avdStart" min="65" max="70" step="1"></div>
-        <div class="field"><label>Auszahlungsende (85–100) <span id="v_avdEnd"></span></label><input type="range" id="avdEnd" min="85" max="100" step="1"></div>
-        <div class="field"><label>Auszahlrendite p.a. (%) <span id="v_avdPayRet"></span></label><input type="range" id="avdPayRet" min="0" max="6" step="0.1"></div>
-        <div class="field"><label>Einmalentnahme zum Start (%) <span id="v_avdLump"></span></label><input type="range" id="avdLump" min="0" max="30" step="5"></div>
-      </div>
-      <div class="small" id="avdDetail"></div>
     </details>
 
     <details>
-      <summary>4. Person B – Gesetzliche Rente &amp; VBLklassik</summary>
-      <div class="grid2" style="margin-top:10px">
-        <div class="field"><label>GRV-Rentenpunkte heute (leer = unbekannt)</label><input type="number" id="bGrvNow" step="0.1" min="0" placeholder="noch offen"></div>
-        <div class="field"><label>GRV-Punkte / Vollzeitjahr</label><input type="number" id="bGrvPerYr" step="0.05" min="0"></div>
-        <div class="field"><label>Aktueller Rentenwert (€, 07/2026)</label><input type="number" id="rentenwert" step="0.01" min="30"></div>
-        <div class="field"><label>Rentendynamik p.a. (%) <span id="v_grvDyn"></span></label><input type="range" id="grvDyn" min="0" max="4" step="0.1"></div>
-        <div class="field"><label>VBL-Punkte heute (leer = unbekannt)</label><input type="number" id="bVblNow" step="0.5" min="0" placeholder="noch offen"></div>
-        <div class="field"><label>VBL-Punkte / Vollzeitjahr</label><input type="number" id="bVblPerYr" step="0.1" min="0"></div>
-        <div class="field"><label>Rentenbeginn Person B (63–67) <span id="v_bRetireAge"></span></label><input type="range" id="bRetireAge" min="63" max="67" step="1"></div>
-        <div class="field"><label>VBL-Anpassung ab Rentenbeginn (%)</label><input type="number" id="vblPostDyn" step="0.1" min="0" max="3"></div>
+      <summary><span>3. Altersvorsorgedepot (AVD ab 2027)</span></summary>
+      <div class="det-body">
+        <div class="grid2">
+          <div class="field"><label>Beitrag Person A (€/M.) <span id="v_avdA"></span></label><input type="range" id="avdA" min="0" max="300" step="10"></div>
+          <div class="field"><label>Beitrag Person B (€/M.) <span id="v_avdB"></span></label><input type="range" id="avdB" min="0" max="300" step="10"></div>
+          <div class="field"><label>Riester-Übertrag 2027 (€)</label><input type="number" id="riesterTransfer" step="500" min="0"></div>
+          <div class="field"><label>Ansparrendite p.a. <span id="v_avdAccRet"></span></label><input type="range" id="avdAccRet" min="2" max="9" step="0.1"></div>
+          <div class="field"><label>Kinderzulage Kind 1 <span id="v_child1Yrs"></span></label><input type="range" id="child1Yrs" min="0" max="10" step="1"></div>
+          <div class="field"><label>Kinderzulage Kind 2 <span id="v_child2Yrs"></span></label><input type="range" id="child2Yrs" min="0" max="12" step="1"></div>
+          <div class="field"><label>Auszahlungsstart <span id="v_avdStart"></span></label><input type="range" id="avdStart" min="65" max="70" step="1"></div>
+          <div class="field"><label>Auszahlungsende <span id="v_avdEnd"></span></label><input type="range" id="avdEnd" min="85" max="100" step="1"></div>
+          <div class="field"><label>Auszahlrendite p.a. <span id="v_avdPayRet"></span></label><input type="range" id="avdPayRet" min="0" max="6" step="0.1"></div>
+          <div class="field"><label>Einmalentnahme Start <span id="v_avdLump"></span></label><input type="range" id="avdLump" min="0" max="30" step="5"></div>
+        </div>
+        <div class="note" id="avdDetail"></div>
       </div>
-      <div class="small">Hinweis: Bei VBLklassik wirkt die 1-%-Dynamik erst ab laufendem Rentenbezug, nicht pauschal auf Punkte vor Rentenbeginn.</div>
     </details>
-  </section>
 
-  <!-- TAB 4: BRÜCKE & PKV -->
-  <section class="tab" id="tab-bridge">
-    <div class="card">
-      <h2>PKV, Beihilfe &amp; Steuer-Sensitivitäten</h2>
-      <p class="sub">Bei Entlassung (Weg B/C) entfällt die Beihilfe ab deinem gewählten Ausstiegsalter – die App nutzt dann automatisch das Vollkosten-Budget. Bei Weg C wird ab Rentenbeginn der §-106-Zuschuss gegengerechnet.</p>
-      <div class="grid2">
-        <div class="field"><label>PKV + Pflege mit Beihilfe (Weg A, €/Monat)</label><input type="number" id="pkvBeihilfe" step="25" min="0"></div>
-        <div class="field"><label>PKV + Pflege ohne Beihilfe (Weg B/C, €/Monat)</label><input type="number" id="pkvFull" step="25" min="0"></div>
-        <div class="field"><label>PKV-Beitragssteigerung p.a. (%) <span id="v_pkvDyn"></span></label><input type="range" id="pkvDyn" min="0" max="6" step="0.2"></div>
-        <div class="field"><label>Steuer-Sensitivität Pension/Altersgeld (%) <span id="v_taxPens"></span></label><input type="range" id="taxPens" min="0" max="35" step="1"></div>
-        <div class="field"><label>Abzüge GRV + VBL (%) <span id="v_taxGrv"></span></label><input type="range" id="taxGrv" min="0" max="35" step="1"></div>
-        <div class="field"><label>Nachgelagerte Steuer AVD (%) <span id="v_taxAvd"></span></label><input type="range" id="taxAvd" min="0" max="35" step="1"></div>
+    <details>
+      <summary><span>4. Person B – GRV &amp; VBLklassik</span></summary>
+      <div class="det-body">
+        <div class="grid2">
+          <div class="field"><label>GRV-Rentenpunkte heute</label><input type="number" id="bGrvNow" step="0.1" min="0" placeholder="noch offen"></div>
+          <div class="field"><label>GRV-Punkte / Vollzeitjahr</label><input type="number" id="bGrvPerYr" step="0.05" min="0"></div>
+          <div class="field"><label>Aktueller Rentenwert (€, 07/2026)</label><input type="number" id="rentenwert" step="0.01" min="30"></div>
+          <div class="field"><label>Rentendynamik p.a. <span id="v_grvDyn"></span></label><input type="range" id="grvDyn" min="0" max="4" step="0.1"></div>
+          <div class="field"><label>VBL-Punkte heute</label><input type="number" id="bVblNow" step="0.5" min="0" placeholder="noch offen"></div>
+          <div class="field"><label>VBL-Punkte / Vollzeitjahr</label><input type="number" id="bVblPerYr" step="0.1" min="0"></div>
+          <div class="field"><label>Rentenbeginn Person B <span id="v_bRetireAge"></span></label><input type="range" id="bRetireAge" min="63" max="67" step="1"></div>
+          <div class="field"><label>VBL-Dynamik ab Rente (%)</label><input type="number" id="vblPostDyn" step="0.1" min="0" max="3"></div>
+        </div>
+        <div class="note">VBLklassik: 4 € Messbetrag, 1-%-Dynamik erst ab laufendem Rentenbezug.</div>
       </div>
-    </div>
+    </details>
 
-    <div class="card">
-      <h2 id="bridgeTitle">Brückenjahre &amp; Verlauf</h2>
-      <div class="grid3" id="bridgeKpis" style="margin-bottom:10px"></div>
-      <div class="tbl-wrap"><table id="bridgeTbl"></table></div>
-    </div>
+    <details>
+      <summary><span>5. PKV, Beihilfe &amp; Steuern</span></summary>
+      <div class="det-body">
+        <div class="grid2">
+          <div class="field"><label>PKV + Pflege mit Beihilfe (Weg A, €/M.)</label><input type="number" id="pkvBeihilfe" step="25" min="0"></div>
+          <div class="field"><label>PKV + Pflege ohne Beihilfe (Weg B/C, €/M.)</label><input type="number" id="pkvFull" step="25" min="0"></div>
+          <div class="field"><label>PKV-Steigerung p.a. <span id="v_pkvDyn"></span></label><input type="range" id="pkvDyn" min="0" max="6" step="0.2"></div>
+          <div class="field"><label>Steuer Pension/Altersgeld <span id="v_taxPens"></span></label><input type="range" id="taxPens" min="0" max="35" step="1"></div>
+          <div class="field"><label>Abzüge GRV + VBL <span id="v_taxGrv"></span></label><input type="range" id="taxGrv" min="0" max="35" step="1"></div>
+          <div class="field"><label>Nachgelagerte Steuer AVD <span id="v_taxAvd"></span></label><input type="range" id="taxAvd" min="0" max="35" step="1"></div>
+        </div>
+      </div>
+    </details>
   </section>
 
   <!-- TAB 5: PROFILE & BACKUP -->
   <section class="tab" id="tab-data">
     <div class="card">
       <h2>Szenarien lokal speichern</h2>
-      <p class="sub">Alle Daten bleiben ausschließlich auf deinem Gerät (localStorage).</p>
-      <div class="row" style="margin-bottom:10px">
-        <input type="text" id="presetName" placeholder="Szenario-Name, z. B. Favorit 75/50" style="flex:1;min-width:180px">
-        <button class="btn" id="savePresetBtn">💾 Speichern</button>
+      <p class="sub">Alle Eingaben bleiben ausschließlich lokal auf deinem Gerät.</p>
+      <div class="row" style="margin-bottom:12px">
+        <input type="text" id="presetName" placeholder="Szenario-Name, z. B. Favorit 75/50" style="flex:1;min-width:170px">
+        <button class="btn" id="savePresetBtn">Speichern</button>
       </div>
       <div id="presetList"></div>
     </div>
 
     <div class="card">
-      <h2>JSON-Backup &amp; Schnell-Import (Google Sheet)</h2>
-      <p class="sub">Exportiere dein Profil als Datei oder füge direkt JSON-Werte (z. B. aktuellen Depotstand) ein.</p>
-      <div class="row" style="margin-bottom:10px">
-        <button class="btn" id="exportBtn">⬇️ JSON herunterladen</button>
-        <label class="btn sec" style="cursor:pointer">⬆️ JSON importieren<input type="file" id="importFile" accept=".json" style="display:none"></label>
-        <button class="btn dan" id="resetBtn">↺ Standardwerte</button>
+      <h2>JSON-Backup &amp; Schnell-Import</h2>
+      <p class="sub">Sichere dein Profil als Datei oder übernimm Werte direkt per JSON.</p>
+      <div class="row" style="margin-bottom:12px">
+        <button class="btn" id="exportBtn">JSON laden</button>
+        <label class="btn sec" style="cursor:pointer">JSON importieren<input type="file" id="importFile" accept=".json" style="display:none"></label>
+        <button class="btn dan" id="resetBtn">Standardwerte</button>
       </div>
       <div class="field">
-        <label>Schnell-Import (JSON einfügen &amp; anwenden)</label>
-        <textarea id="quickJson" rows="4" placeholder='{"depotValue":138500,"depotPaidIn":113000}'></textarea>
+        <label>Schnell-Import (JSON einfügen)</label>
+        <textarea id="quickJson" rows="3" placeholder='{"depotValue":138500,"depotPaidIn":113000}'></textarea>
       </div>
-      <button class="btn sec" id="applyQuickBtn">✅ Schnell-Import anwenden</button>
+      <button class="btn sec" id="applyQuickBtn">Schnell-Import anwenden</button>
     </div>
 
     <div class="card">
       <h2>Rechts- &amp; Rechenhinweis</h2>
-      <p class="small">Planungsmodell nach Rechenstand 2026 (SächsBeamtVG § 15 Rundungsfolge, Altersgeld § 92/96 ohne Familienzuschlag &amp; Beihilfe, SGB VI Rentenwert 42,52 € &amp; § 106 PKV-Zuschuss 8,75 %, VBLklassik 4 € Messbetrag &amp; 1-%-Dynamik erst ab Rentenbeginn, AVD-Förderstaffel ab 2027, Abgeltungsteuer 26,375 % auf Dividenden und Kursgewinnanteil beim Depot-Entsparen). Keine behördliche Festsetzung – LSF-, DRV- und PKV-Auskunft maßgeblich.</p>
+      <p class="note" style="margin:0">Planungsmodell Rechenstand 2026 (SächsBeamtVG § 15, Altersgeld § 92/96 ohne Familienzuschlag &amp; Beihilfe, SGB VI Rentenwert 42,52 € &amp; § 106 PKV-Zuschuss 8,75 %, VBLklassik 4 € Messbetrag, AVD ab 2027, Abgeltungsteuer 26,375 % auf Dividenden und Kursgewinnanteil beim Entsparen). Keine behördliche Festsetzung.</p>
     </div>
   </section>
 </main>
 
 <nav>
-  <button class="active" data-tab="overview"><span class="ico">📊</span><span>Vergleich</span></button>
-  <button data-tab="phases"><span class="ico">🎚️</span><span>Phasen</span></button>
-  <button data-tab="modules"><span class="ico">🧱</span><span>Bausteine</span></button>
-  <button data-tab="bridge"><span class="ico">🌉</span><span>Brücke</span></button>
-  <button data-tab="data"><span class="ico">💾</span><span>Profile</span></button>
+  <button class="active" data-tab="overview">
+    <svg viewBox="0 0 24 24"><path d="M3 13h4v8H3zm7-8h4v16h-4zm7 4h4v12h-4z"/></svg>
+    <span>Übersicht</span>
+  </button>
+  <button data-tab="analytics">
+    <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8v5h2V3h-9v2h5l-6 6-4-4-7 7z"/></svg>
+    <span>Analyse</span>
+  </button>
+  <button data-tab="phases">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm4 5h12v2H8zm4 5h8v2h-8z"/></svg>
+    <span>Phasen</span>
+  </button>
+  <button data-tab="modules">
+    <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
+    <span>Bausteine</span>
+  </button>
+  <button data-tab="data">
+    <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>
+    <span>Profile</span>
+  </button>
 </nav>
 
+<script src="./charts.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
