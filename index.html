@@ -127,6 +127,19 @@ details summary{cursor:pointer;font-weight:600;font-size:13.5px}
     </div>
 
     <div class="card">
+      <h2>Vermögensübersicht: Depot &amp; AVD <span class="small" id="wealthModeLbl"></span></h2>
+      <p class="sub">Anspar- und Auszahlphase von heute bis Alter 100 – abhängig vom gewählten Weg (A/B/C). Tippe auf ein Alter für Details.</p>
+      <div class="grid3" id="wealthKpis" style="margin-bottom:10px"></div>
+      <div class="chart-wrap"><canvas id="wealthChart"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#ee9b00"></i>Dividendendepot</span>
+        <span><i style="background:#9b72cf"></i>AVD-Bestand (Anspar → Abschmelzung bis Endalter)</span>
+      </div>
+      <div class="tip" id="wealthTip">Tippe auf ein Lebensalter im Vermögens-Diagramm für Details.</div>
+      <div class="tbl-wrap" style="margin-top:10px"><table id="wealthTbl"></table></div>
+    </div>
+
+    <div class="card">
       <h2>Meilensteine im gewählten Weg</h2>
       <div class="tbl-wrap"><table id="milestoneTbl"></table></div>
     </div>
@@ -487,25 +500,48 @@ function simulatePath(s, pathId){
     grvEpA += (epYr * workPctAt(s, a)) / 12;
   }
 
-  // 2. AVD accumulation until avdStart (constant contributions)
+  // 2. AVD year-by-year accumulation & monthly annuity drawdown
   const avdStart = Number(s.avdStart);
   const avdEnd = Math.max(avdStart + 1, Number(s.avdEnd));
-  const avdYearsAcc = Math.max(0, Math.round(avdStart - curAge));
-  let avdCap = Number(s.riesterTransfer) || 0;
+  const startAgeInt = Math.floor(curAge);
   const avdAccR = s.avdAccRet / 100;
+  const avdPayR = s.avdPayRet / 100;
+  const avdBalByAge = {};
+  let avdBal = Number(s.riesterTransfer) || 0;
   let totalSubsidies = 0;
-  for (let y = 0; y < avdYearsAcc; y++){
-    const eigenA = (Number(s.avdA) || 0) * 12;
-    const eigenB = (Number(s.avdB) || 0) * 12;
-    const kids = (y < Number(s.child1Yrs) ? 1 : 0) + (y < Number(s.child2Yrs) ? 1 : 0);
-    const subA = avdSubsidy(eigenA, 0);
-    const subB = avdSubsidy(eigenB, kids);
+  avdBalByAge[startAgeInt] = avdBal;
+  let avdYearIdx = 0;
+  for (let age = startAgeInt + 1; age <= avdStart; age++){
+    const prevAge = (age === startAgeInt + 1) ? curAge : (age - 1);
+    const dt = Math.max(0, age - prevAge);
+    const eigenA = (Number(s.avdA) || 0) * 12 * dt;
+    const eigenB = (Number(s.avdB) || 0) * 12 * dt;
+    const kids = (avdYearIdx < Number(s.child1Yrs) ? 1 : 0) + (avdYearIdx < Number(s.child2Yrs) ? 1 : 0);
+    const subA = avdSubsidy((Number(s.avdA) || 0) * 12, 0) * dt;
+    const subB = avdSubsidy((Number(s.avdB) || 0) * 12, kids) * dt;
     totalSubsidies += subA + subB;
-    avdCap = avdCap * (1 + avdAccR) + eigenA + eigenB + subA + subB;
+    avdBal = avdBal * Math.pow(1 + avdAccR, dt) + eigenA + eigenB + subA + subB;
+    avdBalByAge[age] = avdBal;
+    avdYearIdx++;
   }
+  const avdCap = avdBal;
   const avdLumpAmt = avdCap * (Number(s.avdLump) / 100);
   const avdPlanCap = avdCap - avdLumpAmt;
-  const avdMonthlyGross = monthlyAnnuity(avdPlanCap, s.avdPayRet / 100, avdEnd - avdStart);
+  const avdMonthlyGross = monthlyAnnuity(avdPlanCap, avdPayR, avdEnd - avdStart);
+  let avdDraw = avdPlanCap;
+  avdBalByAge[avdStart] = avdPlanCap;
+  const rmPay = Math.abs(avdPayR) < 1e-9 ? 0 : (Math.pow(1 + avdPayR, 1 / 12) - 1);
+  for (let age = avdStart + 1; age <= 100; age++){
+    if (age <= avdEnd){
+      for (let m = 0; m < 12; m++){
+        avdDraw = Math.max(0, avdDraw * (1 + rmPay) - avdMonthlyGross);
+      }
+      if (age === avdEnd) avdDraw = 0;
+    } else {
+      avdDraw = 0;
+    }
+    avdBalByAge[age] = avdDraw;
+  }
 
   // 3. Person B GRV + VBL accumulation
   const bMissing = (s.bGrvNow === '' || s.bGrvNow === null) && (s.bVblNow === '' || s.bVblNow === null);
@@ -535,7 +571,6 @@ function simulatePath(s, pathId){
   const allowance = Number(s.taxAllowance) || 0;
 
   const rows = [];
-  const startAgeInt = Math.floor(curAge);
 
   function advanceDepot(yearsFrac, ageMid, isWithdrawing, isSaving){
     if (yearsFrac <= 0) return 0;
@@ -652,7 +687,10 @@ function simulatePath(s, pathId){
       goal: goalNom * scale,
       gap: (afterPkvNom - goalNom) * scale,
       depot: depot * scale,
-      depotNom: depot
+      depotNom: depot,
+      avdBal: (avdBalByAge[age] || 0) * scale,
+      avdBalNom: (avdBalByAge[age] || 0),
+      totalWealth: (depot + (avdBalByAge[age] || 0)) * scale
     });
   }
 
@@ -802,6 +840,72 @@ function showTipForAge(age){
     `<strong>Alter ${r.age}:</strong> Person A ${fmtEur(r.aNet)} · Person B ${fmtEur(r.bNet)} · Dividenden ${fmtEur(r.divNet)} · AVD ${fmtEur(r.avdNet)} · PKV/Pflege −${fmtEur(r.pkv)} → <strong>Rest-Netto ${fmtEur(r.netAfterPkv)}</strong> (Ziel ${fmtEur(r.goal)} · <span class="${gCls}">${r.gap >= 0 ? '+' : ''}${fmtEur(r.gap)}</span>)`;
 }
 
+let lastWealthRows = [];
+function drawWealthChart(rows){
+  const canvas = document.getElementById('wealthChart');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const W = Math.max(300, rect.width || 600);
+  const H = 260;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  lastWealthRows = rows;
+  const padL = 56, padR = 12, padT = 16, padB = 28;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const maxVal = Math.max(10000, ...rows.map((r) => r.totalWealth)) * 1.08;
+
+  ctx.strokeStyle = 'rgba(255,255,255,.08)';
+  ctx.fillStyle = '#9cb0c9';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++){
+    const v = (maxVal / 4) * i;
+    const y = padT + ch - (v / maxVal) * ch;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(Math.round(v / 1000) + 'k€', padL - 5, y + 4);
+  }
+
+  const barW = Math.max(2, (cw / rows.length) - 1.1);
+  rows.forEach((r, idx) => {
+    const x = padL + (idx / rows.length) * cw + 1;
+    let yCur = padT + ch;
+    [[r.depot, '#ee9b00'], [r.avdBal, '#9b72cf']].forEach(([val, col]) => {
+      if (val <= 0) return;
+      const h = (val / maxVal) * ch;
+      ctx.fillStyle = col;
+      ctx.fillRect(x, yCur - h, barW, h);
+      yCur -= h;
+    });
+    if (r.age % 5 === 0){
+      ctx.fillStyle = '#9cb0c9';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(r.age), x + barW / 2, H - 8);
+    }
+  });
+}
+
+function wealthPhaseLabel(s, cur, age){
+  const depOut = age >= Number(s.divStartAge);
+  const avdOut = age >= Number(s.avdStart) && age < Number(s.avdEnd);
+  const avdDone = age >= Number(s.avdEnd);
+  if (!depOut && !avdOut && !avdDone) return 'Ansparphase';
+  if (depOut && !avdOut && !avdDone) return 'Depot Ausz. / AVD Anspar';
+  if (avdDone) return 'Auszahlphase (AVD aufgebraucht)';
+  return 'Auszahlphase (Depot + AVD)';
+}
+
+function showWealthTip(age, cur){
+  const r = lastWealthRows.find((x) => x.age === age);
+  if (!r) return;
+  const ph = wealthPhaseLabel(state, cur, r.age);
+  document.getElementById('wealthTip').innerHTML =
+    `<strong>Alter ${r.age} (${ph}):</strong> Dividendendepot ${fmtEur(r.depot)} + AVD ${fmtEur(r.avdBal)} = <strong>Gesamtvermögen ${fmtEur(r.totalWealth)}</strong>`;
+}
+
 function render(){
   updateRangeLabels();
   const resA = simulatePath(state, 'A');
@@ -853,6 +957,28 @@ function render(){
 
   drawChart(cur.rows);
   showTipForAge(67);
+
+  // Wealth overview (Depot + AVD, accumulation & payout)
+  document.getElementById('wealthModeLbl').textContent = `Weg ${cur.pathId} · ${modeTxt}`;
+  const wExit = cur.at(cur.serviceEnd);
+  const wAvdS = cur.at(Number(state.avdStart));
+  const wAvdE = cur.at(Number(state.avdEnd));
+  document.getElementById('wealthKpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Gesamt bei Arbeitsende (${cur.serviceEnd})</div><div class="val hi">${fmtEur(wExit.totalWealth)}</div><div class="det">Depot ${fmtEur(wExit.depot)} · AVD ${fmtEur(wExit.avdBal)}</div></div>
+    <div class="kpi"><div class="lbl">Bei AVD-Start (${state.avdStart})</div><div class="val ok">${fmtEur(wAvdS.totalWealth)}</div><div class="det">Depot ${fmtEur(wAvdS.depot)} · AVD ${fmtEur(wAvdS.avdBal)}</div></div>
+    <div class="kpi"><div class="lbl">Nach AVD-Ende (${state.avdEnd})</div><div class="val">${fmtEur(wAvdE.totalWealth)}</div><div class="det">Depot ${fmtEur(wAvdE.depot)} · AVD 0 €</div></div>
+  `;
+  drawWealthChart(cur.rows);
+  showWealthTip(Number(state.avdStart), cur);
+  const wAges = [Math.floor(state.currentAge), 50, 55, cur.serviceEnd, Number(state.divStartAge), Number(state.avdStart), 67, 75, Number(state.avdEnd), 95]
+    .filter((v,i,a)=>a.indexOf(v)===i && v>=Math.floor(state.currentAge) && v<=100)
+    .sort((a,b)=>a-b);
+  document.getElementById('wealthTbl').innerHTML =
+    '<thead><tr><th>Alter</th><th>Phase</th><th>Depot</th><th>AVD</th><th>Gesamtvermögen</th></tr></thead><tbody>' +
+    wAges.map((a) => {
+      const r = cur.at(a);
+      return `<tr><td>${a}</td><td style="text-align:left;color:var(--muted)">${wealthPhaseLabel(state, cur, a)}</td><td>${fmtEur(r.depot)}</td><td>${fmtEur(r.avdBal)}</td><td><strong>${fmtEur(r.totalWealth)}</strong></td></tr>`;
+    }).join('') + '</tbody>';
 
   const mAges = [cur.serviceEnd, cur.benefitStartA, 63, 65, 67, 75, Number(state.avdEnd), 90]
     .filter((v,i,a)=>a.indexOf(v)===i && v>=Math.floor(state.currentAge) && v<=100)
@@ -968,6 +1094,16 @@ INPUT_IDS.forEach((id) => {
     saveState();
     render();
   });
+});
+
+document.getElementById('wealthChart').addEventListener('click', (e) => {
+  if (!lastWealthRows.length) return;
+  const rect = e.target.getBoundingClientRect();
+  const padL = 56, padR = 12;
+  const x = e.clientX - rect.left - padL;
+  const cw = rect.width - padL - padR;
+  const idx = Math.max(0, Math.min(lastWealthRows.length - 1, Math.floor((x / cw) * lastWealthRows.length)));
+  showWealthTip(lastWealthRows[idx].age, simulatePath(state, state.path));
 });
 
 document.getElementById('mainChart').addEventListener('click', (e) => {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vorsorge-planer-v2';
+const CACHE_NAME = 'vorsorge-planer-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
