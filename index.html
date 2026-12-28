@@ -81,6 +81,9 @@ nav button.active{color:var(--accent);font-weight:700}
 details{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:8px 11px;margin-bottom:8px}
 details summary{cursor:pointer;font-weight:600;font-size:13.5px}
 .small{font-size:11.5px;color:var(--muted)}
+.breakdown{background:#0e1726;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:12.5px}
+.breakdown div{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.breakdown div:last-child{border-bottom:none;font-weight:700;padding-top:5px}
 </style>
 </head>
 <body>
@@ -104,13 +107,13 @@ details summary{cursor:pointer;font-weight:600;font-size:13.5px}
     <div id="warnBox"></div>
     <div class="card">
       <h2>Statusweg wählen &amp; vergleichen <span class="small" id="priceLabel"></span></h2>
-      <p class="sub">Tippe einen Weg an, um ihn in allen Charts und in der Brücke 60+ im Detail zu sehen.</p>
+      <p class="sub">Tippe einen Weg an, um ihn in allen Charts und in der Brücke im Detail zu sehen.</p>
       <div class="path-cards" id="pathCards"></div>
       <div class="grid3" id="topKpis"></div>
     </div>
 
     <div class="card">
-      <h2>Monatliches Haushalts-Netto (Alter 55–100)</h2>
+      <h2>Monatliches Haushalts-Netto (Alter 50–100)</h2>
       <p class="sub">Tippe auf einen Balken für die genaue Aufteilung nach Baustein, PKV und Ziel-Differenz.</p>
       <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
       <div class="legend">
@@ -147,8 +150,23 @@ details summary{cursor:pointer;font-weight:600;font-size:13.5px}
     </div>
 
     <div class="card">
+      <h2>Arbeitsende &amp; Leistungsbeginn</h2>
+      <p class="sub">Du bestimmst frei, wann du aufhörst zu arbeiten – sowohl als Beamter (Weg A) als auch bei Ausstieg mit Altersgeld / Nachversicherung (Weg B &amp; C).</p>
+      <div class="grid2">
+        <div class="field"><label>Weg A: Ruhestandsalter (63–67) <span id="v_retireAgeA"></span></label><input type="range" id="retireAgeA" min="63" max="67" step="1"></div>
+        <div class="field"><label>Weg B/C: Arbeitsende / Ausstieg (50–67) <span id="v_exitAge"></span></label><input type="range" id="exitAge" min="50" max="67" step="1"></div>
+        <div class="field"><label>Weg B/C: Leistungsbeginn Altersgeld/GRV</label>
+          <select id="benefitStartBC"><option value="63">63 (14,4 % Abschlag)</option><option value="65">65 (7,2 % Abschlag)</option><option value="67">67 (0 % Abschlag)</option></select>
+        </div>
+        <div class="field"><label>Brückenjahre in Weg B/C</label>
+          <div class="info" id="bridgeLenInfo" style="margin:0;padding:7px 10px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
       <h2>Stufenweise Teilzeit &amp; Sparraten (Person A)</h2>
-      <p class="sub">Bis zu drei aufeinanderfolgende Arbeitszeit-Phasen. Bei Entlassung (Weg B/C) endet der Dienst zum Entlassungsalter.</p>
+      <p class="sub">Bis zu drei aufeinanderfolgende Arbeitszeit- und Spar-Phasen bis zum jeweiligen Arbeitsende.</p>
       <div class="grid2">
         <div class="field"><label>Phase 1: heute bis Alter <span id="v_p1End"></span></label><input type="range" id="p1End" min="45" max="65" step="1"></div>
         <div class="field"><label>Phase 1: Arbeitszeit (%) <span id="v_p1Pct"></span></label><input type="range" id="p1Pct" min="50" max="100" step="5"></div>
@@ -163,13 +181,8 @@ details summary{cursor:pointer;font-weight:600;font-size:13.5px}
     </div>
 
     <div class="card">
-      <h2>Ruhestand, Entlassung &amp; Person B</h2>
-      <div class="grid2">
-        <div class="field"><label>Weg A: Ruhestandsalter (63–67) <span id="v_retireAgeA"></span></label><input type="range" id="retireAgeA" min="63" max="67" step="1"></div>
-        <div class="field"><label>Weg B/C: Entlassungsalter <span id="v_exitAge"></span></label><input type="range" id="exitAge" min="55" max="64" step="1"></div>
-        <div class="field"><label>Weg B/C: Leistungsbeginn (63/65/67)</label>
-          <select id="benefitStartBC"><option value="63">63 (14,4 % Abschlag)</option><option value="65">65 (7,2 % Abschlag)</option><option value="67">67 (0 % Abschlag)</option></select>
-        </div>
+      <h2>Teilzeit Person B</h2>
+      <div class="grid3">
         <div class="field"><label>Person B: Teilzeit ab Alter <span id="v_bRedAge"></span></label><input type="range" id="bRedAge" min="45" max="67" step="1"></div>
         <div class="field"><label>Person B: Quote vorher (%) <span id="v_bPctBefore"></span></label><input type="range" id="bPctBefore" min="50" max="100" step="5"></div>
         <div class="field"><label>Person B: Quote nachher (%) <span id="v_bPctAfter"></span></label><input type="range" id="bPctAfter" min="0" max="100" step="5"></div>
@@ -206,7 +219,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13.5px}
         <div class="field"><label>Weg C: GRV-Modell (EP-Niveau)</label>
           <select id="grvScenario"><option value="low">Vorsichtig (ca. 35,6 EP)</option><option value="mid">Mittelmodell (ca. 42,2 EP)</option><option value="high">Hoch (ca. 48,7 EP)</option></select>
         </div>
-        <div class="field"><label>Weg C: Freiwillige Beiträge 60–65 (45 J. → 0 % Abschlag ab 65)</label>
+        <div class="field"><label>Weg C: Freiwillige Beiträge bis 65 (45 J. → 0 % Abschlag ab 65)</label>
           <select id="voluntary65"><option value="0">Nein (Grundmodell)</option><option value="1">Ja (abschlagsfrei ab 65)</option></select>
         </div>
       </div>
@@ -214,16 +227,17 @@ details summary{cursor:pointer;font-weight:600;font-size:13.5px}
     </details>
 
     <details open>
-      <summary>2. Dividendendepot (ohne Doppelzählung)</summary>
+      <summary>2. Dividendendepot (Einzahlungen + reinvestierte Netto-Dividenden)</summary>
       <div class="grid2" style="margin-top:10px">
         <div class="field"><label>Aktueller Marktwert (€)</label><input type="number" id="depotValue" step="500" min="0"></div>
         <div class="field"><label>Bisherige Einzahlungen gesamt (€)</label><input type="number" id="depotPaidIn" step="500" min="0"></div>
-        <div class="field"><label>Gesamtrendite p.a. brutto (%) <span id="v_depotTotalRet"></span></label><input type="range" id="depotTotalRet" min="2" max="11" step="0.1"></div>
-        <div class="field"><label>Brutto-Dividendenrendite (%) <span id="v_divGrossYield"></span></label><input type="range" id="divGrossYield" min="1" max="7" step="0.05"></div>
+        <div class="field"><label>Gesamtrendite brutto p.a. (Kurs + Div., %) <span id="v_depotTotalRet"></span></label><input type="range" id="depotTotalRet" min="2" max="11" step="0.1"></div>
+        <div class="field"><label>Brutto-Dividendenrendite p.a. (%) <span id="v_divGrossYield"></span></label><input type="range" id="divGrossYield" min="1" max="7" step="0.05"></div>
         <div class="field"><label>Entnahme-Startalter Dividenden <span id="v_divStartAge"></span></label><input type="range" id="divStartAge" min="50" max="70" step="1"></div>
         <div class="field"><label>Sparerpauschbetrag gemeinsam (€/Jahr)</label><input type="number" id="taxAllowance" step="100" min="0"></div>
       </div>
       <div class="small" id="depotDetail"></div>
+      <div class="breakdown" id="depotBreakdown"></div>
     </details>
 
     <details open>
@@ -259,11 +273,11 @@ details summary{cursor:pointer;font-weight:600;font-size:13.5px}
     </details>
   </section>
 
-  <!-- TAB 4: BRÜCKE 60+ & PKV -->
+  <!-- TAB 4: BRÜCKE & PKV -->
   <section class="tab" id="tab-bridge">
     <div class="card">
       <h2>PKV, Beihilfe &amp; Steuer-Sensitivitäten</h2>
-      <p class="sub">Bei Entlassung (Weg B/C) entfällt die Beihilfe – die App nutzt dann automatisch das Vollkosten-Budget. Bei Weg C wird ab Rentenbeginn der §-106-Zuschuss gegengerechnet.</p>
+      <p class="sub">Bei Entlassung (Weg B/C) entfällt die Beihilfe ab deinem gewählten Ausstiegsalter – die App nutzt dann automatisch das Vollkosten-Budget. Bei Weg C wird ab Rentenbeginn der §-106-Zuschuss gegengerechnet.</p>
       <div class="grid2">
         <div class="field"><label>PKV + Pflege mit Beihilfe (Weg A, €/Monat)</label><input type="number" id="pkvBeihilfe" step="25" min="0"></div>
         <div class="field"><label>PKV + Pflege ohne Beihilfe (Weg B/C, €/Monat)</label><input type="number" id="pkvFull" step="25" min="0"></div>
@@ -275,7 +289,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13.5px}
     </div>
 
     <div class="card">
-      <h2>Brückenjahre &amp; Verlauf (Alter 60 bis 100)</h2>
+      <h2 id="bridgeTitle">Brückenjahre &amp; Verlauf</h2>
       <div class="grid3" id="bridgeKpis" style="margin-bottom:10px"></div>
       <div class="tbl-wrap"><table id="bridgeTbl"></table></div>
     </div>
@@ -319,7 +333,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13.5px}
   <button class="active" data-tab="overview"><span class="ico">📊</span><span>Vergleich</span></button>
   <button data-tab="phases"><span class="ico">🎚️</span><span>Phasen</span></button>
   <button data-tab="modules"><span class="ico">🧱</span><span>Bausteine</span></button>
-  <button data-tab="bridge"><span class="ico">🌉</span><span>Brücke 60+</span></button>
+  <button data-tab="bridge"><span class="ico">🌉</span><span>Brücke</span></button>
   <button data-tab="data"><span class="ico">💾</span><span>Profile</span></button>
 </nav>
 
@@ -430,14 +444,14 @@ function netDividendYear(grossDiv, allowance){
 }
 
 function simulatePath(s, pathId){
-  const startYear = 2027;
   const curAge = Number(s.currentAge);
   const inf = s.inflation / 100;
   const pDyn = s.pensionDyn / 100;
   const gDyn = s.grvDyn / 100;
   const pkvD = s.pkvDyn / 100;
   const serviceEnd = (pathId === 'A') ? Number(s.retireAgeA) : Number(s.exitAge);
-  const benefitStartA = (pathId === 'A') ? Number(s.retireAgeA) : Number(s.benefitStartBC);
+  // You cannot draw Altersgeld/GRV before leaving service!
+  const benefitStartA = (pathId === 'A') ? Number(s.retireAgeA) : Math.max(serviceEnd, Number(s.benefitStartBC));
 
   // 1. Weighted service years for Person A
   let weightedYears = Number(s.baseServiceYears) + (Number(s.missionBonus) ? 0.50137 : 0);
@@ -450,17 +464,14 @@ function simulatePath(s, pathId){
   const yearsRounded = round2(weightedYears);
   const rawRate = Math.min(71.75, round2(yearsRounded * 1.79375));
 
-  // Base salary (no spouse share in Altersgeld!)
   const baseNoSpouse = SALARY_BASES[s.salaryPreset] || 5241.16;
   const spouseAmt = (pathId === 'A') ? SPOUSE_FULL * Number(s.spouseShare) : 0;
   const pensionBasisToday = baseNoSpouse + spouseAmt;
 
-  // Early retirement reduction
   const earlyMonthsA = Math.max(0, (67 - benefitStartA) * 12);
   const penaltyA = (pathId === 'C' && Number(s.voluntary65) === 1 && benefitStartA >= 65)
     ? 0 : Math.min(0.144, earlyMonthsA * 0.003);
 
-  // Weg C Entgeltpunkte model
   const bwYears = Number(s.bwYears) || 0;
   const sazMult = Number(s.sazBonus20) ? 1.2 : 1.0;
   const epLevels = {
@@ -476,7 +487,7 @@ function simulatePath(s, pathId){
     grvEpA += (epYr * workPctAt(s, a)) / 12;
   }
 
-  // 2. AVD accumulation until avdStart (from 2027)
+  // 2. AVD accumulation until avdStart (constant contributions)
   const avdStart = Number(s.avdStart);
   const avdEnd = Math.max(avdStart + 1, Number(s.avdEnd));
   const avdYearsAcc = Math.max(0, Math.round(avdStart - curAge));
@@ -510,31 +521,79 @@ function simulatePath(s, pathId){
   }
   const bEarlyPenalty = Math.min(0.144, Math.max(0, (67 - bRet) * 12 * 0.003));
 
-  // 4. Year-by-year projection from current integer age to 100
-  let depot = Number(s.depotValue) || 0;
-  let totalPaidIn = Number(s.depotPaidIn) || 0;
+  // 4. Explicit Depot + Cashflow projection (age startAgeInt .. 100)
+  // Tracks: Start value, cumulative new deposits, cumulative reinvested net dividends, cumulative price growth!
+  const startDepot = Number(s.depotValue) || 0;
+  let depot = startDepot;
+  let cumNewDeposits = 0;
+  let cumReinvestedDiv = 0;
+  let cumPriceGain = 0;
   const totRet = s.depotTotalRet / 100;
   const divYield = s.divGrossYield / 100;
+  const priceRet = totRet - divYield; // clean split: price return + dividend yield = total return
   const divStart = Number(s.divStartAge);
+  const allowance = Number(s.taxAllowance) || 0;
 
   const rows = [];
   const startAgeInt = Math.floor(curAge);
+
+  function advanceDepot(yearsFrac, ageMid, isWithdrawing, isSaving){
+    if (yearsFrac <= 0) return 0;
+    const monthlySave = isSaving ? saveRateAt(s, ageMid) : 0;
+    const extDep = monthlySave * 12 * yearsFrac;
+    const avgCap = depot + extDep * 0.5;
+    const pGain = avgCap * (Math.pow(1 + priceRet, yearsFrac) - 1);
+    const grossDiv = avgCap * divYield * yearsFrac;
+    const netDiv = netDividendYear(grossDiv, allowance * yearsFrac);
+
+    depot += extDep + pGain;
+    cumNewDeposits += extDep;
+    cumPriceGain += pGain;
+    if (isWithdrawing){
+      return netDiv / (12 * yearsFrac); // monthly net dividend paid out
+    } else {
+      depot += netDiv;
+      cumReinvestedDiv += netDiv;
+      return 0;
+    }
+  }
+
+  let snapAtDivStart = null;
+  let snapAt67 = null;
+
   for (let age = startAgeInt; age <= 100; age++){
+    // Step depot from previous age to this age (at startAgeInt: exact today value, 0 elapsed!)
+    let divNetMonNom = 0;
+    const isWithdrawing = age >= divStart;
+    if (age > startAgeInt){
+      const prevAge = (age === startAgeInt + 1) ? curAge : (age - 1);
+      const dt = Math.max(0, age - prevAge);
+      const mid = prevAge + dt * 0.5;
+      const savingInStep = prevAge < serviceEnd;
+      const withdrawInStep = prevAge >= divStart;
+      advanceDepot(dt, mid, withdrawInStep, savingInStep);
+    }
+    // Current year's monthly net dividend if withdrawing at this age
+    if (isWithdrawing){
+      divNetMonNom = netDividendYear(depot * divYield, allowance) / 12;
+    }
+
     const yrsFromNow = Math.max(0, age - curAge);
     const deflator = Math.pow(1 + inf, yrsFromNow);
 
-    // Depot cashflow (no double counting!)
-    const isWithdrawing = age >= divStart;
-    const isSaving = age < serviceEnd && !isWithdrawing;
-    const extSaveYr = isSaving ? saveRateAt(s, age) * 12 : 0;
-    let divNetMonNom = 0;
-    if (isWithdrawing){
-      const grossDivYr = depot * divYield;
-      divNetMonNom = netDividendYear(grossDivYr, Number(s.taxAllowance) || 0) / 12;
-      depot = depot * (1 + (totRet - divYield));
-    } else {
-      depot = depot * (1 + totRet) + extSaveYr;
-      totalPaidIn += extSaveYr;
+    if (age === divStart){
+      snapAtDivStart = {
+        age, nom: depot, real: depot / deflator,
+        start: startDepot, newDep: cumNewDeposits, reinvDiv: cumReinvestedDiv, priceGain: cumPriceGain,
+        divMonNom: divNetMonNom, divMonReal: divNetMonNom / deflator
+      };
+    }
+    if (age === 67){
+      snapAt67 = {
+        age, nom: depot, real: depot / deflator,
+        start: startDepot, newDep: cumNewDeposits, reinvDiv: cumReinvestedDiv, priceGain: cumPriceGain,
+        divMonNom: divNetMonNom, divMonReal: divNetMonNom / deflator
+      };
     }
 
     // Person A pension / Altersgeld / GRV (nominal)
@@ -553,7 +612,7 @@ function simulatePath(s, pathId){
       }
     }
 
-    // PKV + Pflege (nominal)
+    // PKV + Pflege (nominal) - starts at serviceEnd!
     const pkvBaseToday = (pathId === 'A') ? Number(s.pkvBeihilfe) : Number(s.pkvFull);
     const pkvNom = (age >= serviceEnd) ? pkvBaseToday * Math.pow(1 + pkvD, yrsFromNow) : 0;
     if (pathId === 'C' && age >= benefitStartA){
@@ -592,15 +651,17 @@ function simulatePath(s, pathId){
       netAfterPkv: afterPkvNom * scale,
       goal: goalNom * scale,
       gap: (afterPkvNom - goalNom) * scale,
-      depot: depot * scale
+      depot: depot * scale,
+      depotNom: depot
     });
   }
 
   const at = (a) => rows.find((r) => r.age === a) || rows[rows.length - 1];
   return {
-    pathId, weightedYears, yearsRounded, rawRate, pensionBasisToday,
+    pathId, serviceEnd, benefitStartA,
+    weightedYears, yearsRounded, rawRate, pensionBasisToday,
     penaltyA, grvEpA, avdCap, avdLumpAmt, avdMonthlyGross, totalSubsidies,
-    bMissing, totalPaidIn, rows, at
+    bMissing, snapAtDivStart, snapAt67, rows, at
   };
 }
 
@@ -679,7 +740,7 @@ function drawChart(rows){
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, W, H);
 
-  const sub = rows.filter((r) => r.age >= 55 && r.age <= 100);
+  const sub = rows.filter((r) => r.age >= 50 && r.age <= 100);
   lastChartRows = sub;
   const padL = 46, padR = 12, padT = 16, padB = 28;
   const cw = W - padL - padR, ch = H - padT - padB;
@@ -696,7 +757,7 @@ function drawChart(rows){
     ctx.fillText(Math.round(v / 100) * 100 + '€', padL - 5, y + 4);
   }
 
-  const barW = Math.max(2, (cw / sub.length) - 1.5);
+  const barW = Math.max(2, (cw / sub.length) - 1.2);
   sub.forEach((r, idx) => {
     const x = padL + (idx / sub.length) * cw + 1;
     let yCur = padT + ch;
@@ -763,35 +824,39 @@ function render(){
   document.getElementById('warnBox').innerHTML = warns;
 
   const meta = [
-    {id:'A', name:'Weg A: Beamter', tag:`Ruhestand ${state.retireAgeA}`, sub:`${fmtPct(resA.rawRate)} · mit Beihilfe`},
-    {id:'B', name:'Weg B: Altersgeld', tag:`Ausstieg ${state.exitAge}`, sub:`${fmtPct(resB.rawRate)} · ohne Beihilfe/Ehe`},
-    {id:'C', name:'Weg C: Nachvers.', tag:`Ausstieg ${state.exitAge}`, sub:`ca. ${resC.grvEpA.toFixed(1).replace('.',',')} EP · §106-Zuschuss`}
+    {id:'A', name:'Weg A: Beamter', tag:`Ruhestand ${resA.serviceEnd}`, sub:`${fmtPct(resA.rawRate)} · mit Beihilfe`},
+    {id:'B', name:'Weg B: Altersgeld', tag:`Ausstieg ${resB.serviceEnd}`, sub:`${fmtPct(resB.rawRate)} · ab ${resB.benefitStartA} · o. Beihilfe`},
+    {id:'C', name:'Weg C: Nachvers.', tag:`Ausstieg ${resC.serviceEnd}`, sub:`ca. ${resC.grvEpA.toFixed(1).replace('.',',')} EP · ab ${resC.benefitStartA}`}
   ];
   document.getElementById('pathCards').innerHTML = meta.map((m) => {
     const r = all[m.id];
     const r67 = r.at(67);
+    const rExit = r.at(r.serviceEnd);
     const cls = m.id === state.path ? 'path-card sel' : 'path-card';
     return `<div class="${cls}" data-path="${m.id}">
       <div class="ptitle"><span>${m.name}</span><span class="badge">${m.tag}</span></div>
       <div class="pnum">${fmtEur(r67.netAfterPkv)} <span class="small">/Monat mit 67</span></div>
-      <div class="pmeta">${m.sub} · mit 60: ${fmtEur(r.at(60).netAfterPkv)}</div>
+      <div class="pmeta">${m.sub} · ab ${r.serviceEnd}: ${fmtEur(rExit.netAfterPkv)}</div>
     </div>`;
   }).join('');
   document.querySelectorAll('.path-card').forEach((el) => {
     el.onclick = () => { state.path = el.dataset.path; saveState(); render(); };
   });
 
-  const r60 = cur.at(60), r67 = cur.at(67), r86 = cur.at(86);
+  const rExit = cur.at(cur.serviceEnd), r67 = cur.at(67), r86 = cur.at(86);
+  const exitLabel = (cur.pathId === 'A') ? `Ruhestand ab ${cur.serviceEnd}` : `Ausstieg mit ${cur.serviceEnd} (Brücke)`;
   document.getElementById('topKpis').innerHTML = `
     <div class="kpi"><div class="lbl">Netto nach PKV mit 67</div><div class="val ${r67.gap >= 0 ? 'ok' : 'bad'}">${fmtEur(r67.netAfterPkv)}</div><div class="det">Ziel ${fmtEur(r67.goal)} (${r67.gap >= 0 ? '+' : ''}${fmtEur(r67.gap)})</div></div>
-    <div class="kpi"><div class="lbl">Brücke mit 60 (nach PKV)</div><div class="val ${r60.gap >= 0 ? 'ok' : 'hi'}">${fmtEur(r60.netAfterPkv)}</div><div class="det">Depotwert: ${fmtEur(r60.depot)}</div></div>
+    <div class="kpi"><div class="lbl">${exitLabel}</div><div class="val ${rExit.gap >= 0 ? 'ok' : 'hi'}">${fmtEur(rExit.netAfterPkv)}</div><div class="det">Depot mit ${cur.serviceEnd}: ${fmtEur(rExit.depot)}</div></div>
     <div class="kpi"><div class="lbl">Nach AVD-Ende (Alter 86)</div><div class="val ${r86.gap >= 0 ? 'ok' : 'bad'}">${fmtEur(r86.netAfterPkv)}</div><div class="det">AVD ab ${state.avdEnd}: 0 €</div></div>
   `;
 
   drawChart(cur.rows);
   showTipForAge(67);
 
-  const mAges = [60, 63, 65, 67, 75, Number(state.avdEnd), 90].filter((v,i,a)=>a.indexOf(v)===i && v<=100);
+  const mAges = [cur.serviceEnd, cur.benefitStartA, 63, 65, 67, 75, Number(state.avdEnd), 90]
+    .filter((v,i,a)=>a.indexOf(v)===i && v>=Math.floor(state.currentAge) && v<=100)
+    .sort((a,b)=>a-b);
   document.getElementById('milestoneTbl').innerHTML =
     '<thead><tr><th>Alter</th><th>Person A</th><th>Person B</th><th>Dividenden</th><th>AVD</th><th>PKV/PV</th><th>Rest-Netto</th><th>vs. Ziel</th></tr></thead><tbody>' +
     mAges.map((a) => {
@@ -805,28 +870,50 @@ function render(){
     ? `Bei ${state.inflation.toFixed(1).replace('.',',')} % Inflation entsprechen ${fmtEur(state.goalMonthly)} heutiger Kaufkraft mit 67 rund ${fmtEur(gNom67)} nominal.`
     : `Fester Nominalbetrag: ${fmtEur(state.goalMonthly)} mit 67 entsprechen heute nur noch rund ${fmtEur(Number(state.goalMonthly) / Math.pow(1 + state.inflation / 100, Math.max(0, 67 - state.currentAge)))} Kaufkraft.`;
 
+  const bYrs = Math.max(0, resB.benefitStartA - resB.serviceEnd);
+  document.getElementById('bridgeLenInfo').innerHTML = bYrs > 0
+    ? `Ausstieg mit <strong>${resB.serviceEnd}</strong> → Bezug ab <strong>${resB.benefitStartA}</strong> = <strong>${bYrs} Brückenjahre</strong> ohne Pension/Rente.`
+    : `Ausstieg mit <strong>${resB.serviceEnd}</strong> → direkter Bezug ab <strong>${resB.benefitStartA}</strong> (<strong>0 Brückenjahre</strong>).`;
+
   document.getElementById('phaseSummary').innerHTML =
-    `<strong>Gewählter Weg ${state.path}:</strong> ${cur.yearsRounded.toFixed(2).replace('.',',')} gewichtete Dienstjahre → <strong>${fmtPct(cur.rawRate)}</strong> Ruhegehalts-/Altersgeldsatz (Kappe 71,75 %).`;
+    `<strong>Gewählter Weg ${state.path} (Dienstende ${cur.serviceEnd}):</strong> ${cur.yearsRounded.toFixed(2).replace('.',',')} gewichtete Dienstjahre → <strong>${fmtPct(cur.rawRate)}</strong> Satz (Kappe 71,75 %).`;
 
   document.getElementById('pensionDetail').textContent =
     `Basis heute: ${fmtEur(cur.pensionBasisToday)} · Satz: ${fmtPct(cur.rawRate)} · Abschlag: ${(cur.penaltyA*100).toFixed(1).replace('.',',')} % · Weg C: ca. ${cur.grvEpA.toFixed(2).replace('.',',')} EP.`;
+
   const gainNow = Number(state.depotValue) - Number(state.depotPaidIn);
   const netDivNow = netDividendYear(Number(state.depotValue) * (state.divGrossYield / 100), Number(state.taxAllowance)) / 12;
   document.getElementById('depotDetail').textContent =
-    `Heute: Buchgewinn ${fmtEur(gainNow)} · geschätzte Nettodividende ${fmtEur(netDivNow)}/Monat · ab Alter ${state.divStartAge} reine Kursrendite ${(state.depotTotalRet - state.divGrossYield).toFixed(2).replace('.',',')} % nach Entnahme.`;
+    `Heute: Buchgewinn ${fmtEur(gainNow)} · Nettodividende ca. ${fmtEur(netDivNow)}/Monat · Kursrendite ${(state.depotTotalRet - state.divGrossYield).toFixed(2).replace('.',',')} % + Dividendenrendite ${state.divGrossYield.toFixed(2).replace('.',',')} % = ${state.depotTotalRet.toFixed(1).replace('.',',')} % gesamt.`;
+
+  const snap = cur.snapAtDivStart || cur.snapAt67;
+  if (snap){
+    document.getElementById('depotBreakdown').innerHTML = `
+      <div><span>Depot-Aufschlüsselung bis Alter ${snap.age} (nominal, Weg ${cur.pathId})</span><span></span></div>
+      <div><span>Startwert heute</span><span>${fmtEur(snap.start)}</span></div>
+      <div><span>+ Neue Sparraten-Einzahlungen (Phase 1–3)</span><span>+${fmtEur(snap.newDep)}</span></div>
+      <div><span>+ Reinvestierte Netto-Dividenden (nach Steuer)</span><span>+${fmtEur(snap.reinvDiv)}</span></div>
+      <div><span>+ Kurszuwachs</span><span>+${fmtEur(snap.priceGain)}</span></div>
+      <div><span>= Depot mit ${snap.age} (nominal / Kaufkraft 2026)</span><span>${fmtEur(snap.nom)} / ${fmtEur(snap.real)}</span></div>
+      <div><span>Nettodividende ab ${snap.age} (nominal / Kaufkraft 2026)</span><span>${fmtEur(snap.divMonNom)} / ${fmtEur(snap.divMonReal)} /M.</span></div>
+    `;
+  }
+
   document.getElementById('avdDetail').textContent =
     `AVD-Endkapital mit ${state.avdStart} (nominal): ca. ${fmtEur(cur.avdCap)} (davon Zulagen ${fmtEur(cur.totalSubsidies)}) · Einmalentnahme ${fmtEur(cur.avdLumpAmt)} · Monatsrate brutto ${fmtEur(cur.avdMonthlyGross)} bis Alter ${state.avdEnd}.`;
 
-  const b60_62 = cur.rows.filter((r) => r.age >= 60 && r.age < 63);
-  const b60_66 = cur.rows.filter((r) => r.age >= 60 && r.age < 67);
-  const pkvSum3 = b60_62.reduce((acc, r) => acc + r.pkv * 12, 0);
-  const pkvSum7 = b60_66.reduce((acc, r) => acc + r.pkv * 12, 0);
+  // Dynamic Bridge starting at cur.serviceEnd (or 60 if Weg A retires later)
+  const bridgeStart = Math.min(cur.serviceEnd, 60);
+  document.getElementById('bridgeTitle').textContent = `Brückenjahre & Verlauf (ab Alter ${bridgeStart}, Dienstende ${cur.serviceEnd})`;
+  const pureBridge = cur.rows.filter((r) => r.age >= cur.serviceEnd && r.age < cur.benefitStartA);
+  const pkvBridge = pureBridge.reduce((acc, r) => acc + r.pkv * 12, 0);
+  const gapBridge = pureBridge.reduce((acc, r) => acc + Math.max(0, -r.gap) * 12, 0);
   document.getElementById('bridgeKpis').innerHTML = `
-    <div class="kpi"><div class="lbl">PKV/PV 60–62 (3 Jahre)</div><div class="val hi">${fmtEur(pkvSum3)}</div><div class="det">Netto-Eigenlast</div></div>
-    <div class="kpi"><div class="lbl">PKV/PV 60–66 (7 Jahre)</div><div class="val hi">${fmtEur(pkvSum7)}</div><div class="det">Netto-Eigenlast</div></div>
-    <div class="kpi"><div class="lbl">§106-Zuschuss ab ${state.benefitStartBC}</div><div class="val ok">${fmtEur(cur.at(Number(state.benefitStartBC)).drvSub)}</div><div class="det">nur in Weg C</div></div>
+    <div class="kpi"><div class="lbl">Brücke ${cur.serviceEnd}–${cur.benefitStartA} (${pureBridge.length} J.)</div><div class="val hi">${fmtEur(pkvBridge)}</div><div class="det">PKV/PV-Eigenlast in Brücke</div></div>
+    <div class="kpi"><div class="lbl">Ziel-Lücke in Brückenjahren</div><div class="val ${gapBridge > 0 ? 'bad' : 'ok'}">${fmtEur(gapBridge)}</div><div class="det">kumuliert (${modeTxt})</div></div>
+    <div class="kpi"><div class="lbl">§106-Zuschuss ab ${cur.benefitStartA}</div><div class="val ok">${fmtEur(cur.at(cur.benefitStartA).drvSub)}</div><div class="det">nur in Weg C</div></div>
   `;
-  const bridgeRows = cur.rows.filter((r) => r.age >= 60 && (r.age <= 70 || r.age % 5 === 0 || r.age === Number(state.avdEnd)));
+  const bridgeRows = cur.rows.filter((r) => r.age >= bridgeStart && (r.age <= Math.max(70, cur.benefitStartA + 2) || r.age % 5 === 0 || r.age === Number(state.avdEnd)));
   document.getElementById('bridgeTbl').innerHTML =
     '<thead><tr><th>Alter</th><th>Gesamt vor PKV</th><th>PKV/PV</th><th>Rest-Netto</th><th>Ziel</th><th>Lücke/Puffer</th><th>Depot</th></tr></thead><tbody>' +
     bridgeRows.map((r) => {
