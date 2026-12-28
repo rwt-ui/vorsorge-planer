@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f4c5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<title>Vorsorge-Planer</title>
+<style>
+:root{
+  --bg:#0b1320;--card:#131f33;--card2:#1a2942;--border:#263959;
+  --text:#eef4fb;--muted:#9cb0c9;--accent:#2ec4b6;--accent2:#ee9b00;
+  --danger:#ef476f;--ok:#06d6a0;--blue:#4ea8de;--purple:#9b72cf;--teal:#0a9396;
+  --radius:14px;--nav-h:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45}
+body{padding-bottom:calc(var(--nav-h) + 20px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:rgba(11,19,32,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:10px 14px}
+.head-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}
+.brand img{width:28px;height:28px;border-radius:7px}
+.toggle-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
+.chk{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);padding:5px 10px;border-radius:999px;cursor:pointer;user-select:none}
+.chk input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.chk strong{color:var(--text);font-weight:600}
+main{max-width:960px;margin:0 auto;padding:12px 14px}
+.tab{display:none}.tab.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h3{margin:12px 0 6px;font-size:14px;color:var(--accent);font-weight:600}
+.sub{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.warn{background:rgba(238,155,0,.12);border:1px solid rgba(238,155,0,.45);color:#ffd166;border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:10px}
+.info{background:rgba(46,196,182,.10);border:1px solid rgba(46,196,182,.35);color:#b7f0ea;border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.grid3{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+.kpi{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.kpi .lbl{font-size:12px;color:var(--muted)}
+.kpi .val{font-size:20px;font-weight:700;margin-top:2px}
+.kpi .det{font-size:11.5px;color:var(--muted);margin-top:2px}
+.ok{color:var(--ok)}.bad{color:var(--danger)}.hi{color:var(--accent2)}
+.path-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media(max-width:720px){.path-cards{grid-template-columns:1fr}}
+.path-card{background:var(--card2);border:2px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;transition:.15s}
+.path-card.sel{border-color:var(--accent);background:rgba(46,196,182,.11)}
+.path-card .ptitle{font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.badge{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--border);color:var(--text)}
+.path-card.sel .badge{background:var(--accent);color:#062026;font-weight:700}
+.path-card .pnum{font-size:19px;font-weight:700;margin:6px 0 2px}
+.path-card .pmeta{font-size:12px;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+.field label span{color:var(--text);font-weight:600}
+input[type=number],input[type=text],select,textarea{
+  width:100%;background:#0e1726;color:var(--text);border:1px solid var(--border);
+  border-radius:9px;padding:8px 10px;font-size:14px;font-family:inherit
+}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:#052126;border:none;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13.5px;cursor:pointer}
+.btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.btn.dan{background:rgba(239,71,111,.18);color:#ff8fa3;border:1px solid rgba(239,71,111,.45)}
+.chart-wrap{position:relative;width:100%;overflow:hidden}
+canvas{width:100%;height:280px;display:block;border-radius:10px;background:#0e1726}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.tip{margin-top:8px;padding:9px 11px;background:var(--card2);border:1px solid var(--border);border-radius:10px;font-size:12.5px;color:var(--text)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;background:rgba(255,255,255,.02)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:rgba(13,22,38,.97);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr)}
+nav button{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;cursor:pointer;padding:6px 2px}
+nav button .ico{font-size:18px;line-height:1}
+nav button.active{color:var(--accent);font-weight:700}
+details{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:8px 11px;margin-bottom:8px}
+details summary{cursor:pointer;font-weight:600;font-size:13.5px}
+.small{font-size:11.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-top">
+    <div class="brand"><img src="./icon.svg" alt=""><span>Vorsorge-Planer</span></div>
+    <div class="row">
+      <button class="btn sec" id="installBtn" style="display:none;padding:6px 10px;font-size:12px">📲 App installieren</button>
+      <span class="badge" id="modeBadge">Kaufkraft 2026</span>
+    </div>
+  </div>
+  <div class="toggle-row">
+    <label class="chk"><input type="checkbox" id="chkReal"><span><strong>Inflationsbereinigt</strong> (Kaufkraft 2026)</span></label>
+    <label class="chk"><input type="checkbox" id="chkGoalReal"><span><strong>Ziel wächst mit Inflation</strong></span></label>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: VERGLEICH -->
+  <section class="tab active" id="tab-overview">
+    <div id="warnBox"></div>
+    <div class="card">
+      <h2>Statusweg wählen &amp; vergleichen <span class="small" id="priceLabel"></span></h2>
+      <p class="sub">Tippe einen Weg an, um ihn in allen Charts und in der Brücke 60+ im Detail zu sehen.</p>
+      <div class="path-cards" id="pathCards"></div>
+      <div class="grid3" id="topKpis"></div>
+    </div>
+
+    <div class="card">
+      <h2>Monatliches Haushalts-Netto (Alter 55–100)</h2>
+      <p class="sub">Tippe auf einen Balken für die genaue Aufteilung nach Baustein, PKV und Ziel-Differenz.</p>
+      <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#0a9396"></i>Pension / Altersgeld / GRV (A)</span>
+        <span><i style="background:#4ea8de"></i>GRV + VBL (B)</span>
+        <span><i style="background:#ee9b00"></i>Dividenden netto</span>
+        <span><i style="background:#9b72cf"></i>AVD netto</span>
+        <span><i style="background:#ef476f"></i>Ziel-Linie</span>
+      </div>
+      <div class="tip" id="chartTip">Tippe auf ein Lebensalter im Diagramm für Details.</div>
+    </div>
+
+    <div class="card">
+      <h2>Meilensteine im gewählten Weg</h2>
+      <div class="tbl-wrap"><table id="milestoneTbl"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PHASEN & STELLSCHRAUBEN -->
+  <section class="tab" id="tab-phases">
+    <div class="card">
+      <h2>Zielrente &amp; Inflation</h2>
+      <div class="grid2">
+        <div class="field">
+          <label>Monatliches Haushaltsziel netto (€) <span id="v_goalMonthly"></span></label>
+          <input type="range" id="goalMonthly" min="2500" max="8000" step="100">
+        </div>
+        <div class="field">
+          <label>Inflation p.a. (%) <span id="v_inflation"></span></label>
+          <input type="range" id="inflation" min="0" max="5" step="0.1">
+        </div>
+      </div>
+      <div class="small" id="goalExplain"></div>
+    </div>
+
+    <div class="card">
+      <h2>Stufenweise Teilzeit &amp; Sparraten (Person A)</h2>
+      <p class="sub">Bis zu drei aufeinanderfolgende Arbeitszeit-Phasen. Bei Entlassung (Weg B/C) endet der Dienst zum Entlassungsalter.</p>
+      <div class="grid2">
+        <div class="field"><label>Phase 1: heute bis Alter <span id="v_p1End"></span></label><input type="range" id="p1End" min="45" max="65" step="1"></div>
+        <div class="field"><label>Phase 1: Arbeitszeit (%) <span id="v_p1Pct"></span></label><input type="range" id="p1Pct" min="50" max="100" step="5"></div>
+        <div class="field"><label>Phase 1: Depot-Sparrate (€/Monat)</label><input type="number" id="p1Save" min="0" step="50"></div>
+        <div class="field"><label>Phase 2: danach bis Alter <span id="v_p2End"></span></label><input type="range" id="p2End" min="46" max="66" step="1"></div>
+        <div class="field"><label>Phase 2: Arbeitszeit (%) <span id="v_p2Pct"></span></label><input type="range" id="p2Pct" min="0" max="100" step="5"></div>
+        <div class="field"><label>Phase 2: Depot-Sparrate (€/Monat)</label><input type="number" id="p2Save" min="0" step="50"></div>
+        <div class="field"><label>Phase 3: danach Arbeitszeit (%) <span id="v_p3Pct"></span></label><input type="range" id="p3Pct" min="0" max="100" step="5"></div>
+        <div class="field"><label>Phase 3: Depot-Sparrate (€/Monat)</label><input type="number" id="p3Save" min="0" step="50"></div>
+      </div>
+      <div class="info" id="phaseSummary"></div>
+    </div>
+
+    <div class="card">
+      <h2>Ruhestand, Entlassung &amp; Person B</h2>
+      <div class="grid2">
+        <div class="field"><label>Weg A: Ruhestandsalter (63–67) <span id="v_retireAgeA"></span></label><input type="range" id="retireAgeA" min="63" max="67" step="1"></div>
+        <div class="field"><label>Weg B/C: Entlassungsalter <span id="v_exitAge"></span></label><input type="range" id="exitAge" min="55" max="64" step="1"></div>
+        <div class="field"><label>Weg B/C: Leistungsbeginn (63/65/67)</label>
+          <select id="benefitStartBC"><option value="63">63 (14,4 % Abschlag)</option><option value="65">65 (7,2 % Abschlag)</option><option value="67">67 (0 % Abschlag)</option></select>
+        </div>
+        <div class="field"><label>Person B: Teilzeit ab Alter <span id="v_bRedAge"></span></label><input type="range" id="bRedAge" min="45" max="67" step="1"></div>
+        <div class="field"><label>Person B: Quote vorher (%) <span id="v_bPctBefore"></span></label><input type="range" id="bPctBefore" min="50" max="100" step="5"></div>
+        <div class="field"><label>Person B: Quote nachher (%) <span id="v_bPctAfter"></span></label><input type="range" id="bPctAfter" min="0" max="100" step="5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BAUSTEINE -->
+  <section class="tab" id="tab-modules">
+    <details open>
+      <summary>1. Beamtenversorgung Sachsen / Altersgeld / Nachversicherung (Person A)</summary>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field"><label>Aktuelles Alter (Jahre)</label><input type="number" id="currentAge" step="0.1" min="25" max="64"></div>
+        <div class="field"><label>Bestandsdienstjahre heute</label><input type="number" id="baseServiceYears" step="0.0001"></div>
+        <div class="field"><label>Ziel-Besoldung / Zukunftsbasis</label>
+          <select id="salaryPreset">
+            <option value="a10_end">A10 Endstufe 11 + §61 + Sonderz. (5.241,16 € o. Ehe)</option>
+            <option value="a10_s8">A10 Stufe 8 + Sonderz. (4.760,03 € o. Ehe)</option>
+            <option value="a10_s9">A10 Stufe 9 + Sonderz. (4.883,46 € o. Ehe)</option>
+            <option value="a11_end">A11 Endstufe + §61 + Sonderz. (ca. 5.790 € o. Ehe)</option>
+          </select>
+        </div>
+        <div class="field"><label>Eheanteil Familienzuschlag (Weg A)</label>
+          <select id="spouseShare"><option value="1">100 % (279,58 €)</option><option value="0.5">50 % (139,79 €)</option><option value="0">0 % (0 €)</option></select>
+        </div>
+        <div class="field"><label>Besoldungsdynamik p.a. (%) <span id="v_pensionDyn"></span></label><input type="range" id="pensionDyn" min="0" max="4" step="0.1"></div>
+        <div class="field"><label>Auslandseinsatz-Bonus (+0,5014 J.)</label>
+          <select id="missionBonus"><option value="0">Nein (0 – Hauptannahme)</option><option value="1">Ja (+0,5014 J. Sensitivität)</option></select>
+        </div>
+        <div class="field"><label>Kindererziehungszuschlag (§ 57, €/Monat)</label><input type="number" id="childSup" min="0" step="10"></div>
+        <div class="field"><label>Weg C: SaZ-Zuschlag +20 % (§ 181 Abs. 2a)</label>
+          <select id="sazBonus20"><option value="1">Ja (bei Aufschub nach 2015)</option><option value="0">Nein (ohne 20-%-Zuschlag)</option></select>
+        </div>
+        <div class="field"><label>Weg C: GRV-Modell (EP-Niveau)</label>
+          <select id="grvScenario"><option value="low">Vorsichtig (ca. 35,6 EP)</option><option value="mid">Mittelmodell (ca. 42,2 EP)</option><option value="high">Hoch (ca. 48,7 EP)</option></select>
+        </div>
+        <div class="field"><label>Weg C: Freiwillige Beiträge 60–65 (45 J. → 0 % Abschlag ab 65)</label>
+          <select id="voluntary65"><option value="0">Nein (Grundmodell)</option><option value="1">Ja (abschlagsfrei ab 65)</option></select>
+        </div>
+      </div>
+      <div class="small" id="pensionDetail"></div>
+    </details>
+
+    <details open>
+      <summary>2. Dividendendepot (ohne Doppelzählung)</summary>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field"><label>Aktueller Marktwert (€)</label><input type="number" id="depotValue" step="500" min="0"></div>
+        <div class="field"><label>Bisherige Einzahlungen gesamt (€)</label><input type="number" id="depotPaidIn" step="500" min="0"></div>
+        <div class="field"><label>Gesamtrendite p.a. brutto (%) <span id="v_depotTotalRet"></span></label><input type="range" id="depotTotalRet" min="2" max="11" step="0.1"></div>
+        <div class="field"><label>Brutto-Dividendenrendite (%) <span id="v_divGrossYield"></span></label><input type="range" id="divGrossYield" min="1" max="7" step="0.05"></div>
+        <div class="field"><label>Entnahme-Startalter Dividenden <span id="v_divStartAge"></span></label><input type="range" id="divStartAge" min="50" max="70" step="1"></div>
+        <div class="field"><label>Sparerpauschbetrag gemeinsam (€/Jahr)</label><input type="number" id="taxAllowance" step="100" min="0"></div>
+      </div>
+      <div class="small" id="depotDetail"></div>
+    </details>
+
+    <details open>
+      <summary>3. Altersvorsorgedepot (AVD ab 2027, konstant + Förderung)</summary>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field"><label>Beitrag Person A (€/Monat) <span id="v_avdA"></span></label><input type="range" id="avdA" min="0" max="300" step="10"></div>
+        <div class="field"><label>Beitrag Person B (€/Monat) <span id="v_avdB"></span></label><input type="range" id="avdB" min="0" max="300" step="10"></div>
+        <div class="field"><label>Riester-Übertrag 2027 gesamt (€)</label><input type="number" id="riesterTransfer" step="500" min="0"></div>
+        <div class="field"><label>Ansparrendite p.a. (%) <span id="v_avdAccRet"></span></label><input type="range" id="avdAccRet" min="2" max="9" step="0.1"></div>
+        <div class="field"><label>Kinderzulage Kind 1 (Jahre ab 2027) <span id="v_child1Yrs"></span></label><input type="range" id="child1Yrs" min="0" max="10" step="1"></div>
+        <div class="field"><label>Kinderzulage Kind 2 (Jahre ab 2027) <span id="v_child2Yrs"></span></label><input type="range" id="child2Yrs" min="0" max="12" step="1"></div>
+        <div class="field"><label>Auszahlungsstart (65–70) <span id="v_avdStart"></span></label><input type="range" id="avdStart" min="65" max="70" step="1"></div>
+        <div class="field"><label>Auszahlungsende (85–100) <span id="v_avdEnd"></span></label><input type="range" id="avdEnd" min="85" max="100" step="1"></div>
+        <div class="field"><label>Auszahlrendite p.a. (%) <span id="v_avdPayRet"></span></label><input type="range" id="avdPayRet" min="0" max="6" step="0.1"></div>
+        <div class="field"><label>Einmalentnahme zum Start (%) <span id="v_avdLump"></span></label><input type="range" id="avdLump" min="0" max="30" step="5"></div>
+      </div>
+      <div class="small" id="avdDetail"></div>
+    </details>
+
+    <details>
+      <summary>4. Person B – Gesetzliche Rente &amp; VBLklassik</summary>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field"><label>GRV-Rentenpunkte heute (leer = unbekannt)</label><input type="number" id="bGrvNow" step="0.1" min="0" placeholder="noch offen"></div>
+        <div class="field"><label>GRV-Punkte / Vollzeitjahr</label><input type="number" id="bGrvPerYr" step="0.05" min="0"></div>
+        <div class="field"><label>Aktueller Rentenwert (€, 07/2026)</label><input type="number" id="rentenwert" step="0.01" min="30"></div>
+        <div class="field"><label>Rentendynamik p.a. (%) <span id="v_grvDyn"></span></label><input type="range" id="grvDyn" min="0" max="4" step="0.1"></div>
+        <div class="field"><label>VBL-Punkte heute (leer = unbekannt)</label><input type="number" id="bVblNow" step="0.5" min="0" placeholder="noch offen"></div>
+        <div class="field"><label>VBL-Punkte / Vollzeitjahr</label><input type="number" id="bVblPerYr" step="0.1" min="0"></div>
+        <div class="field"><label>Rentenbeginn Person B (63–67) <span id="v_bRetireAge"></span></label><input type="range" id="bRetireAge" min="63" max="67" step="1"></div>
+        <div class="field"><label>VBL-Anpassung ab Rentenbeginn (%)</label><input type="number" id="vblPostDyn" step="0.1" min="0" max="3"></div>
+      </div>
+      <div class="small">Hinweis: Bei VBLklassik wirkt die 1-%-Dynamik erst ab laufendem Rentenbezug, nicht pauschal auf Punkte vor Rentenbeginn.</div>
+    </details>
+  </section>
+
+  <!-- TAB 4: BRÜCKE 60+ & PKV -->
+  <section class="tab" id="tab-bridge">
+    <div class="card">
+      <h2>PKV, Beihilfe &amp; Steuer-Sensitivitäten</h2>
+      <p class="sub">Bei Entlassung (Weg B/C) entfällt die Beihilfe – die App nutzt dann automatisch das Vollkosten-Budget. Bei Weg C wird ab Rentenbeginn der §-106-Zuschuss gegengerechnet.</p>
+      <div class="grid2">
+        <div class="field"><label>PKV + Pflege mit Beihilfe (Weg A, €/Monat)</label><input type="number" id="pkvBeihilfe" step="25" min="0"></div>
+        <div class="field"><label>PKV + Pflege ohne Beihilfe (Weg B/C, €/Monat)</label><input type="number" id="pkvFull" step="25" min="0"></div>
+        <div class="field"><label>PKV-Beitragssteigerung p.a. (%) <span id="v_pkvDyn"></span></label><input type="range" id="pkvDyn" min="0" max="6" step="0.2"></div>
+        <div class="field"><label>Steuer-Sensitivität Pension/Altersgeld (%) <span id="v_taxPens"></span></label><input type="range" id="taxPens" min="0" max="35" step="1"></div>
+        <div class="field"><label>Abzüge GRV + VBL (%) <span id="v_taxGrv"></span></label><input type="range" id="taxGrv" min="0" max="35" step="1"></div>
+        <div class="field"><label>Nachgelagerte Steuer AVD (%) <span id="v_taxAvd"></span></label><input type="range" id="taxAvd" min="0" max="35" step="1"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Brückenjahre &amp; Verlauf (Alter 60 bis 100)</h2>
+      <div class="grid3" id="bridgeKpis" style="margin-bottom:10px"></div>
+      <div class="tbl-wrap"><table id="bridgeTbl"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: PROFILE & BACKUP -->
+  <section class="tab" id="tab-data">
+    <div class="card">
+      <h2>Szenarien lokal speichern</h2>
+      <p class="sub">Alle Daten bleiben ausschließlich auf deinem Gerät (localStorage).</p>
+      <div class="row" style="margin-bottom:10px">
+        <input type="text" id="presetName" placeholder="Szenario-Name, z. B. Favorit 75/50" style="flex:1;min-width:180px">
+        <button class="btn" id="savePresetBtn">💾 Speichern</button>
+      </div>
+      <div id="presetList"></div>
+    </div>
+
+    <div class="card">
+      <h2>JSON-Backup &amp; Schnell-Import (Google Sheet)</h2>
+      <p class="sub">Exportiere dein Profil als Datei oder füge direkt JSON-Werte (z. B. aktuellen Depotstand) ein.</p>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn" id="exportBtn">⬇️ JSON herunterladen</button>
+        <label class="btn sec" style="cursor:pointer">⬆️ JSON importieren<input type="file" id="importFile" accept=".json" style="display:none"></label>
+        <button class="btn dan" id="resetBtn">↺ Standardwerte</button>
+      </div>
+      <div class="field">
+        <label>Schnell-Import (JSON einfügen &amp; anwenden)</label>
+        <textarea id="quickJson" rows="4" placeholder='{"depotValue":138500,"depotPaidIn":113000}'></textarea>
+      </div>
+      <button class="btn sec" id="applyQuickBtn">✅ Schnell-Import anwenden</button>
+    </div>
+
+    <div class="card">
+      <h2>Rechts- &amp; Rechenhinweis</h2>
+      <p class="small">Planungsmodell nach Rechenstand 2026 (SächsBeamtVG § 15 Rundungsfolge, Altersgeld § 92/96 ohne Familienzuschlag &amp; Beihilfe, SGB VI Rentenwert 42,52 € &amp; § 106 PKV-Zuschuss 8,75 %, VBLklassik 4 € Messbetrag &amp; 1-%-Dynamik erst ab Rentenbeginn, AVD-Förderstaffel ab 2027). Keine behördliche Festsetzung – LSF-, DRV- und PKV-Auskunft maßgeblich.</p>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-tab="overview"><span class="ico">📊</span><span>Vergleich</span></button>
+  <button data-tab="phases"><span class="ico">🎚️</span><span>Phasen</span></button>
+  <button data-tab="modules"><span class="ico">🧱</span><span>Bausteine</span></button>
+  <button data-tab="bridge"><span class="ico">🌉</span><span>Brücke 60+</span></button>
+  <button data-tab="data"><span class="ico">💾</span><span>Profile</span></button>
+</nav>
+
+<script>
+const STORAGE_KEY = 'vorsorge_planer_state_v1';
+const PRESETS_KEY = 'vorsorge_planer_presets_v1';
+
+const DEFAULTS = {
+  path: 'A',
+  realView: true,
+  goalGrowsWithInflation: true,
+  goalMonthly: 5000,
+  inflation: 2.0,
+  currentAge: 40.0,
+  baseServiceYears: 15.0,
+  bwYears: 8.0,
+  anwYears: 3.0,
+  beamterPastYears: 4.0,
+  p1End: 50, p1Pct: 100, p1Save: 1200,
+  p2End: 60, p2Pct: 75,  p2Save: 600,
+  p3Pct: 50, p3Save: 300,
+  retireAgeA: 67,
+  exitAge: 60,
+  benefitStartBC: 63,
+  salaryPreset: 'a10_end',
+  spouseShare: 1,
+  pensionDyn: 1.5,
+  missionBonus: 0,
+  childSup: 0,
+  sazBonus20: 1,
+  grvScenario: 'mid',
+  voluntary65: 0,
+  depotValue: 50000,
+  depotPaidIn: 40000,
+  depotTotalRet: 7.5,
+  divGrossYield: 3.78,
+  divStartAge: 60,
+  taxAllowance: 2000,
+  avdA: 150,
+  avdB: 150,
+  riesterTransfer: 20000,
+  avdAccRet: 6.0,
+  child1Yrs: 4,
+  child2Yrs: 6,
+  avdStart: 65,
+  avdEnd: 85,
+  avdPayRet: 3.0,
+  avdLump: 0,
+  bGrvNow: '',
+  bGrvPerYr: 1.25,
+  rentenwert: 42.52,
+  grvDyn: 1.5,
+  bVblNow: '',
+  bVblPerYr: 7.0,
+  bRetireAge: 67,
+  bRedAge: 55,
+  bPctBefore: 100,
+  bPctAfter: 75,
+  vblPostDyn: 1.0,
+  pkvBeihilfe: 350,
+  pkvFull: 900,
+  pkvDyn: 3.0,
+  taxPens: 18,
+  taxGrv: 18,
+  taxAvd: 20
+};
+
+const SALARY_BASES = {
+  a10_end: 5241.16,
+  a10_s8: 4760.03,
+  a10_s9: 4883.46,
+  a11_end: 5790.00
+};
+const SPOUSE_FULL = 279.58;
+
+function round2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+function fmtEur(n){ return Math.round(n).toLocaleString('de-DE') + ' €'; }
+function fmtPct(n){ return n.toFixed(2).replace('.', ',') + ' %'; }
+
+function workPctAt(s, age){
+  if (age < s.p1End) return s.p1Pct / 100;
+  if (age < s.p2End) return s.p2Pct / 100;
+  return s.p3Pct / 100;
+}
+function saveRateAt(s, age){
+  if (age < s.p1End) return Number(s.p1Save) || 0;
+  if (age < s.p2End) return Number(s.p2Save) || 0;
+  return Number(s.p3Save) || 0;
+}
+
+function avdSubsidy(annualEigen, childCount){
+  const base = Math.min(360, annualEigen) * 0.50 + Math.max(0, Math.min(1800, annualEigen) - 360) * 0.25;
+  const kids = annualEigen >= 300 ? childCount * 300 : 0;
+  return Math.min(540, base) + kids;
+}
+
+function monthlyAnnuity(capital, annualRate, years){
+  const months = Math.round(years * 12);
+  if (months <= 0 || capital <= 0) return 0;
+  if (Math.abs(annualRate) < 1e-9) return capital / months;
+  const rm = Math.pow(1 + annualRate, 1 / 12) - 1;
+  return capital * rm / (1 - Math.pow(1 + rm, -months));
+}
+
+function netDividendYear(grossDiv, allowance){
+  const taxable = Math.max(0, grossDiv - allowance);
+  return grossDiv - taxable * 0.26375;
+}
+
+function simulatePath(s, pathId){
+  const startYear = 2027;
+  const curAge = Number(s.currentAge);
+  const inf = s.inflation / 100;
+  const pDyn = s.pensionDyn / 100;
+  const gDyn = s.grvDyn / 100;
+  const pkvD = s.pkvDyn / 100;
+  const serviceEnd = (pathId === 'A') ? Number(s.retireAgeA) : Number(s.exitAge);
+  const benefitStartA = (pathId === 'A') ? Number(s.retireAgeA) : Number(s.benefitStartBC);
+
+  // 1. Weighted service years for Person A
+  let weightedYears = Number(s.baseServiceYears) + (Number(s.missionBonus) ? 0.50137 : 0);
+  const totalRem = Math.max(0, serviceEnd - curAge);
+  const steps = Math.round(totalRem * 12);
+  for (let m = 0; m < steps; m++){
+    const a = curAge + (m + 0.5) / 12;
+    weightedYears += workPctAt(s, a) / 12;
+  }
+  const yearsRounded = round2(weightedYears);
+  const rawRate = Math.min(71.75, round2(yearsRounded * 1.79375));
+
+  // Base salary (no spouse share in Altersgeld!)
+  const baseNoSpouse = SALARY_BASES[s.salaryPreset] || 5241.16;
+  const spouseAmt = (pathId === 'A') ? SPOUSE_FULL * Number(s.spouseShare) : 0;
+  const pensionBasisToday = baseNoSpouse + spouseAmt;
+
+  // Early retirement reduction
+  const earlyMonthsA = Math.max(0, (67 - benefitStartA) * 12);
+  const penaltyA = (pathId === 'C' && Number(s.voluntary65) === 1 && benefitStartA >= 65)
+    ? 0 : Math.min(0.144, earlyMonthsA * 0.003);
+
+  // Weg C Entgeltpunkte model
+  const bwYears = Number(s.bwYears) || 0;
+  const sazMult = Number(s.sazBonus20) ? 1.2 : 1.0;
+  const epLevels = {
+    low:  {bw:0.80, anw:0.25, full:0.95, late:1.15},
+    mid:  {bw:1.00, anw:0.35, full:1.10, late:1.28},
+    high: {bw:1.20, anw:0.45, full:1.25, late:1.40}
+  }[s.grvScenario] || {bw:1.00, anw:0.35, full:1.10, late:1.28};
+
+  let grvEpA = bwYears * epLevels.bw * sazMult + (Number(s.anwYears) || 0) * epLevels.anw + (Number(s.beamterPastYears) || 0) * epLevels.full;
+  for (let m = 0; m < steps; m++){
+    const a = curAge + (m + 0.5) / 12;
+    const epYr = (a < 50) ? epLevels.full : epLevels.late;
+    grvEpA += (epYr * workPctAt(s, a)) / 12;
+  }
+
+  // 2. AVD accumulation until avdStart (from 2027)
+  const avdStart = Number(s.avdStart);
+  const avdEnd = Math.max(avdStart + 1, Number(s.avdEnd));
+  const avdYearsAcc = Math.max(0, Math.round(avdStart - curAge));
+  let avdCap = Number(s.riesterTransfer) || 0;
+  const avdAccR = s.avdAccRet / 100;
+  let totalSubsidies = 0;
+  for (let y = 0; y < avdYearsAcc; y++){
+    const eigenA = (Number(s.avdA) || 0) * 12;
+    const eigenB = (Number(s.avdB) || 0) * 12;
+    const kids = (y < Number(s.child1Yrs) ? 1 : 0) + (y < Number(s.child2Yrs) ? 1 : 0);
+    const subA = avdSubsidy(eigenA, 0);
+    const subB = avdSubsidy(eigenB, kids);
+    totalSubsidies += subA + subB;
+    avdCap = avdCap * (1 + avdAccR) + eigenA + eigenB + subA + subB;
+  }
+  const avdLumpAmt = avdCap * (Number(s.avdLump) / 100);
+  const avdPlanCap = avdCap - avdLumpAmt;
+  const avdMonthlyGross = monthlyAnnuity(avdPlanCap, s.avdPayRet / 100, avdEnd - avdStart);
+
+  // 3. Person B GRV + VBL accumulation
+  const bMissing = (s.bGrvNow === '' || s.bGrvNow === null) && (s.bVblNow === '' || s.bVblNow === null);
+  const bRet = Number(s.bRetireAge);
+  let bGrvEp = Number(s.bGrvNow) || 0;
+  let bVblPts = Number(s.bVblNow) || 0;
+  const bRemMonths = Math.max(0, Math.round((bRet - curAge) * 12));
+  for (let m = 0; m < bRemMonths; m++){
+    const a = curAge + (m + 0.5) / 12;
+    const qB = (a < Number(s.bRedAge)) ? (s.bPctBefore / 100) : (s.bPctAfter / 100);
+    if (s.bGrvNow !== '' && s.bGrvNow !== null) bGrvEp += (Number(s.bGrvPerYr) * qB) / 12;
+    if (s.bVblNow !== '' && s.bVblNow !== null) bVblPts += (Number(s.bVblPerYr) * qB) / 12;
+  }
+  const bEarlyPenalty = Math.min(0.144, Math.max(0, (67 - bRet) * 12 * 0.003));
+
+  // 4. Year-by-year projection from current integer age to 100
+  let depot = Number(s.depotValue) || 0;
+  let totalPaidIn = Number(s.depotPaidIn) || 0;
+  const totRet = s.depotTotalRet / 100;
+  const divYield = s.divGrossYield / 100;
+  const divStart = Number(s.divStartAge);
+
+  const rows = [];
+  const startAgeInt = Math.floor(curAge);
+  for (let age = startAgeInt; age <= 100; age++){
+    const yrsFromNow = Math.max(0, age - curAge);
+    const deflator = Math.pow(1 + inf, yrsFromNow);
+
+    // Depot cashflow (no double counting!)
+    const isWithdrawing = age >= divStart;
+    const isSaving = age < serviceEnd && !isWithdrawing;
+    const extSaveYr = isSaving ? saveRateAt(s, age) * 12 : 0;
+    let divNetMonNom = 0;
+    if (isWithdrawing){
+      const grossDivYr = depot * divYield;
+      divNetMonNom = netDividendYear(grossDivYr, Number(s.taxAllowance) || 0) / 12;
+      depot = depot * (1 + (totRet - divYield));
+    } else {
+      depot = depot * (1 + totRet) + extSaveYr;
+      totalPaidIn += extSaveYr;
+    }
+
+    // Person A pension / Altersgeld / GRV (nominal)
+    let aGrossNom = 0;
+    let aNetNom = 0;
+    let drvPkvSubNom = 0;
+    if (age >= benefitStartA){
+      if (pathId === 'A' || pathId === 'B'){
+        const dynFactor = Math.pow(1 + pDyn, yrsFromNow);
+        aGrossNom = pensionBasisToday * (rawRate / 100) * (1 - penaltyA) * dynFactor + (pathId === 'A' ? Number(s.childSup) || 0 : 0);
+        aNetNom = aGrossNom * (1 - s.taxPens / 100);
+      } else {
+        const dynFactor = Math.pow(1 + gDyn, yrsFromNow);
+        aGrossNom = grvEpA * Number(s.rentenwert) * (1 - penaltyA) * dynFactor;
+        aNetNom = aGrossNom * (1 - s.taxGrv / 100);
+      }
+    }
+
+    // PKV + Pflege (nominal)
+    const pkvBaseToday = (pathId === 'A') ? Number(s.pkvBeihilfe) : Number(s.pkvFull);
+    const pkvNom = (age >= serviceEnd) ? pkvBaseToday * Math.pow(1 + pkvD, yrsFromNow) : 0;
+    if (pathId === 'C' && age >= benefitStartA){
+      drvPkvSubNom = Math.min(aGrossNom * 0.0875, pkvNom * 0.85 * 0.5);
+    }
+
+    // Person B GRV + VBL (nominal)
+    let bNetNom = 0;
+    if (age >= bRet && !bMissing){
+      const bGrvGross = bGrvEp * Number(s.rentenwert) * (1 - bEarlyPenalty) * Math.pow(1 + gDyn, yrsFromNow);
+      const yrsInVbl = Math.max(0, age - bRet);
+      const bVblGross = bVblPts * 4.0 * Math.pow(1 + (Number(s.vblPostDyn) / 100), yrsInVbl);
+      bNetNom = (bGrvGross + bVblGross) * (1 - s.taxGrv / 100);
+    }
+
+    // AVD (nominal, stops after avdEnd!)
+    let avdNetNom = 0;
+    if (age >= avdStart && age < avdEnd){
+      avdNetNom = avdMonthlyGross * (1 - s.taxAvd / 100);
+    }
+
+    const totalIncomeNom = aNetNom + bNetNom + divNetMonNom + avdNetNom + drvPkvSubNom;
+    const afterPkvNom = totalIncomeNom - pkvNom;
+    const goalNom = s.goalGrowsWithInflation ? Number(s.goalMonthly) * deflator : Number(s.goalMonthly);
+
+    const scale = s.realView ? (1 / deflator) : 1;
+    rows.push({
+      age,
+      aNet: aNetNom * scale,
+      aGross: aGrossNom * scale,
+      bNet: bNetNom * scale,
+      divNet: divNetMonNom * scale,
+      avdNet: avdNetNom * scale,
+      pkv: (pkvNom - drvPkvSubNom) * scale,
+      drvSub: drvPkvSubNom * scale,
+      netAfterPkv: afterPkvNom * scale,
+      goal: goalNom * scale,
+      gap: (afterPkvNom - goalNom) * scale,
+      depot: depot * scale
+    });
+  }
+
+  const at = (a) => rows.find((r) => r.age === a) || rows[rows.length - 1];
+  return {
+    pathId, weightedYears, yearsRounded, rawRate, pensionBasisToday,
+    penaltyA, grvEpA, avdCap, avdLumpAmt, avdMonthlyGross, totalSubsidies,
+    bMissing, totalPaidIn, rows, at
+  };
+}
+
+let state = Object.assign({}, DEFAULTS);
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+  if (saved) state = Object.assign({}, DEFAULTS, saved);
+} catch (e) {}
+
+function saveState(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+const INPUT_IDS = [
+  'goalMonthly','inflation','currentAge','baseServiceYears',
+  'p1End','p1Pct','p1Save','p2End','p2Pct','p2Save','p3Pct','p3Save',
+  'retireAgeA','exitAge','benefitStartBC','salaryPreset','spouseShare',
+  'pensionDyn','missionBonus','childSup','sazBonus20','grvScenario','voluntary65',
+  'depotValue','depotPaidIn','depotTotalRet','divGrossYield','divStartAge','taxAllowance',
+  'avdA','avdB','riesterTransfer','avdAccRet','child1Yrs','child2Yrs','avdStart','avdEnd','avdPayRet','avdLump',
+  'bGrvNow','bGrvPerYr','rentenwert','grvDyn','bVblNow','bVblPerYr','bRetireAge','bRedAge','bPctBefore','bPctAfter','vblPostDyn',
+  'pkvBeihilfe','pkvFull','pkvDyn','taxPens','taxGrv','taxAvd'
+];
+
+function syncInputsFromState(){
+  document.getElementById('chkReal').checked = !!state.realView;
+  document.getElementById('chkGoalReal').checked = !!state.goalGrowsWithInflation;
+  INPUT_IDS.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = state[id] === null || state[id] === undefined ? '' : state[id];
+  });
+  updateRangeLabels();
+}
+
+function updateRangeLabels(){
+  const map = {
+    goalMonthly: (v) => fmtEur(Number(v)),
+    inflation: (v) => Number(v).toFixed(1).replace('.',',') + ' %',
+    p1End: (v) => v + ' J.', p1Pct: (v) => v + ' %',
+    p2End: (v) => v + ' J.', p2Pct: (v) => v + ' %',
+    p3Pct: (v) => v + ' %',
+    retireAgeA: (v) => v + ' J.', exitAge: (v) => v + ' J.',
+    bRedAge: (v) => v + ' J.', bPctBefore: (v) => v + ' %', bPctAfter: (v) => v + ' %',
+    pensionDyn: (v) => Number(v).toFixed(1).replace('.',',') + ' %',
+    depotTotalRet: (v) => Number(v).toFixed(1).replace('.',',') + ' %',
+    divGrossYield: (v) => Number(v).toFixed(2).replace('.',',') + ' %',
+    divStartAge: (v) => v + ' J.',
+    avdA: (v) => v + ' €', avdB: (v) => v + ' €',
+    avdAccRet: (v) => Number(v).toFixed(1).replace('.',',') + ' %',
+    child1Yrs: (v) => v + ' J.', child2Yrs: (v) => v + ' J.',
+    avdStart: (v) => v + ' J.', avdEnd: (v) => v + ' J.',
+    avdPayRet: (v) => Number(v).toFixed(1).replace('.',',') + ' %',
+    avdLump: (v) => v + ' %',
+    grvDyn: (v) => Number(v).toFixed(1).replace('.',',') + ' %',
+    bRetireAge: (v) => v + ' J.',
+    pkvDyn: (v) => Number(v).toFixed(1).replace('.',',') + ' %',
+    taxPens: (v) => v + ' %', taxGrv: (v) => v + ' %', taxAvd: (v) => v + ' %'
+  };
+  Object.keys(map).forEach((k) => {
+    const sp = document.getElementById('v_' + k);
+    if (sp) sp.textContent = map[k](state[k]);
+  });
+}
+
+let lastChartRows = [];
+function drawChart(rows){
+  const canvas = document.getElementById('mainChart');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const W = Math.max(300, rect.width || 600);
+  const H = 280;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  const sub = rows.filter((r) => r.age >= 55 && r.age <= 100);
+  lastChartRows = sub;
+  const padL = 46, padR = 12, padT = 16, padB = 28;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const maxVal = Math.max(1000, ...sub.map((r) => Math.max(r.aNet + r.bNet + r.divNet + r.avdNet, r.goal))) * 1.1;
+
+  ctx.strokeStyle = 'rgba(255,255,255,.08)';
+  ctx.fillStyle = '#9cb0c9';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++){
+    const v = (maxVal / 4) * i;
+    const y = padT + ch - (v / maxVal) * ch;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(Math.round(v / 100) * 100 + '€', padL - 5, y + 4);
+  }
+
+  const barW = Math.max(2, (cw / sub.length) - 1.5);
+  sub.forEach((r, idx) => {
+    const x = padL + (idx / sub.length) * cw + 1;
+    let yCur = padT + ch;
+    const segs = [
+      [r.aNet, '#0a9396'],
+      [r.bNet, '#4ea8de'],
+      [r.divNet, '#ee9b00'],
+      [r.avdNet, '#9b72cf']
+    ];
+    segs.forEach(([val, col]) => {
+      if (val <= 0) return;
+      const h = (val / maxVal) * ch;
+      ctx.fillStyle = col;
+      ctx.fillRect(x, yCur - h, barW, h);
+      yCur -= h;
+    });
+    if (r.age % 5 === 0){
+      ctx.fillStyle = '#9cb0c9';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(r.age), x + barW / 2, H - 8);
+    }
+  });
+
+  ctx.strokeStyle = '#ef476f';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  sub.forEach((r, idx) => {
+    const x = padL + ((idx + 0.5) / sub.length) * cw;
+    const y = padT + ch - (r.goal / maxVal) * ch;
+    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function showTipForAge(age){
+  const r = lastChartRows.find((x) => x.age === age);
+  if (!r) return;
+  const gCls = r.gap >= 0 ? 'ok' : 'bad';
+  document.getElementById('chartTip').innerHTML =
+    `<strong>Alter ${r.age}:</strong> Person A ${fmtEur(r.aNet)} · Person B ${fmtEur(r.bNet)} · Dividenden ${fmtEur(r.divNet)} · AVD ${fmtEur(r.avdNet)} · PKV/Pflege −${fmtEur(r.pkv)} → <strong>Rest-Netto ${fmtEur(r.netAfterPkv)}</strong> (Ziel ${fmtEur(r.goal)} · <span class="${gCls}">${r.gap >= 0 ? '+' : ''}${fmtEur(r.gap)}</span>)`;
+}
+
+function render(){
+  updateRangeLabels();
+  const resA = simulatePath(state, 'A');
+  const resB = simulatePath(state, 'B');
+  const resC = simulatePath(state, 'C');
+  const all = {A: resA, B: resB, C: resC};
+  const cur = all[state.path] || resA;
+
+  const modeTxt = state.realView ? 'Kaufkraft 2026' : 'Nominal (Zukunfts-€)';
+  document.getElementById('modeBadge').textContent = modeTxt;
+  document.getElementById('priceLabel').textContent = modeTxt;
+
+  let warns = '';
+  if (cur.bMissing){
+    warns += '<div class="warn">⚠️ <strong>Person B unvollständig:</strong> Renten- und VBL-Bestandspunkte sind leer. Die Gesamtsumme zeigt derzeit nur deine Bausteine + gemeinsames Depot/AVD.</div>';
+  }
+  if (Number(state.p2End) < Number(state.p1End)){
+    warns += '<div class="warn">⚠️ Phase-2-Ende liegt vor Phase-1-Ende – bitte Altersstufen prüfen.</div>';
+  }
+  document.getElementById('warnBox').innerHTML = warns;
+
+  const meta = [
+    {id:'A', name:'Weg A: Beamter', tag:`Ruhestand ${state.retireAgeA}`, sub:`${fmtPct(resA.rawRate)} · mit Beihilfe`},
+    {id:'B', name:'Weg B: Altersgeld', tag:`Ausstieg ${state.exitAge}`, sub:`${fmtPct(resB.rawRate)} · ohne Beihilfe/Ehe`},
+    {id:'C', name:'Weg C: Nachvers.', tag:`Ausstieg ${state.exitAge}`, sub:`ca. ${resC.grvEpA.toFixed(1).replace('.',',')} EP · §106-Zuschuss`}
+  ];
+  document.getElementById('pathCards').innerHTML = meta.map((m) => {
+    const r = all[m.id];
+    const r67 = r.at(67);
+    const cls = m.id === state.path ? 'path-card sel' : 'path-card';
+    return `<div class="${cls}" data-path="${m.id}">
+      <div class="ptitle"><span>${m.name}</span><span class="badge">${m.tag}</span></div>
+      <div class="pnum">${fmtEur(r67.netAfterPkv)} <span class="small">/Monat mit 67</span></div>
+      <div class="pmeta">${m.sub} · mit 60: ${fmtEur(r.at(60).netAfterPkv)}</div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.path-card').forEach((el) => {
+    el.onclick = () => { state.path = el.dataset.path; saveState(); render(); };
+  });
+
+  const r60 = cur.at(60), r67 = cur.at(67), r86 = cur.at(86);
+  document.getElementById('topKpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Netto nach PKV mit 67</div><div class="val ${r67.gap >= 0 ? 'ok' : 'bad'}">${fmtEur(r67.netAfterPkv)}</div><div class="det">Ziel ${fmtEur(r67.goal)} (${r67.gap >= 0 ? '+' : ''}${fmtEur(r67.gap)})</div></div>
+    <div class="kpi"><div class="lbl">Brücke mit 60 (nach PKV)</div><div class="val ${r60.gap >= 0 ? 'ok' : 'hi'}">${fmtEur(r60.netAfterPkv)}</div><div class="det">Depotwert: ${fmtEur(r60.depot)}</div></div>
+    <div class="kpi"><div class="lbl">Nach AVD-Ende (Alter 86)</div><div class="val ${r86.gap >= 0 ? 'ok' : 'bad'}">${fmtEur(r86.netAfterPkv)}</div><div class="det">AVD ab ${state.avdEnd}: 0 €</div></div>
+  `;
+
+  drawChart(cur.rows);
+  showTipForAge(67);
+
+  const mAges = [60, 63, 65, 67, 75, Number(state.avdEnd), 90].filter((v,i,a)=>a.indexOf(v)===i && v<=100);
+  document.getElementById('milestoneTbl').innerHTML =
+    '<thead><tr><th>Alter</th><th>Person A</th><th>Person B</th><th>Dividenden</th><th>AVD</th><th>PKV/PV</th><th>Rest-Netto</th><th>vs. Ziel</th></tr></thead><tbody>' +
+    mAges.map((a) => {
+      const r = cur.at(a);
+      const cls = r.gap >= 0 ? 'ok' : 'bad';
+      return `<tr><td>${a}</td><td>${fmtEur(r.aNet)}</td><td>${fmtEur(r.bNet)}</td><td>${fmtEur(r.divNet)}</td><td>${fmtEur(r.avdNet)}</td><td>−${fmtEur(r.pkv)}</td><td><strong>${fmtEur(r.netAfterPkv)}</strong></td><td class="${cls}">${r.gap >= 0 ? '+' : ''}${fmtEur(r.gap)}</td></tr>`;
+    }).join('') + '</tbody>';
+
+  const gNom67 = Number(state.goalMonthly) * Math.pow(1 + state.inflation / 100, Math.max(0, 67 - state.currentAge));
+  document.getElementById('goalExplain').textContent = state.goalGrowsWithInflation
+    ? `Bei ${state.inflation.toFixed(1).replace('.',',')} % Inflation entsprechen ${fmtEur(state.goalMonthly)} heutiger Kaufkraft mit 67 rund ${fmtEur(gNom67)} nominal.`
+    : `Fester Nominalbetrag: ${fmtEur(state.goalMonthly)} mit 67 entsprechen heute nur noch rund ${fmtEur(Number(state.goalMonthly) / Math.pow(1 + state.inflation / 100, Math.max(0, 67 - state.currentAge)))} Kaufkraft.`;
+
+  document.getElementById('phaseSummary').innerHTML =
+    `<strong>Gewählter Weg ${state.path}:</strong> ${cur.yearsRounded.toFixed(2).replace('.',',')} gewichtete Dienstjahre → <strong>${fmtPct(cur.rawRate)}</strong> Ruhegehalts-/Altersgeldsatz (Kappe 71,75 %).`;
+
+  document.getElementById('pensionDetail').textContent =
+    `Basis heute: ${fmtEur(cur.pensionBasisToday)} · Satz: ${fmtPct(cur.rawRate)} · Abschlag: ${(cur.penaltyA*100).toFixed(1).replace('.',',')} % · Weg C: ca. ${cur.grvEpA.toFixed(2).replace('.',',')} EP.`;
+  const gainNow = Number(state.depotValue) - Number(state.depotPaidIn);
+  const netDivNow = netDividendYear(Number(state.depotValue) * (state.divGrossYield / 100), Number(state.taxAllowance)) / 12;
+  document.getElementById('depotDetail').textContent =
+    `Heute: Buchgewinn ${fmtEur(gainNow)} · geschätzte Nettodividende ${fmtEur(netDivNow)}/Monat · ab Alter ${state.divStartAge} reine Kursrendite ${(state.depotTotalRet - state.divGrossYield).toFixed(2).replace('.',',')} % nach Entnahme.`;
+  document.getElementById('avdDetail').textContent =
+    `AVD-Endkapital mit ${state.avdStart} (nominal): ca. ${fmtEur(cur.avdCap)} (davon Zulagen ${fmtEur(cur.totalSubsidies)}) · Einmalentnahme ${fmtEur(cur.avdLumpAmt)} · Monatsrate brutto ${fmtEur(cur.avdMonthlyGross)} bis Alter ${state.avdEnd}.`;
+
+  const b60_62 = cur.rows.filter((r) => r.age >= 60 && r.age < 63);
+  const b60_66 = cur.rows.filter((r) => r.age >= 60 && r.age < 67);
+  const pkvSum3 = b60_62.reduce((acc, r) => acc + r.pkv * 12, 0);
+  const pkvSum7 = b60_66.reduce((acc, r) => acc + r.pkv * 12, 0);
+  document.getElementById('bridgeKpis').innerHTML = `
+    <div class="kpi"><div class="lbl">PKV/PV 60–62 (3 Jahre)</div><div class="val hi">${fmtEur(pkvSum3)}</div><div class="det">Netto-Eigenlast</div></div>
+    <div class="kpi"><div class="lbl">PKV/PV 60–66 (7 Jahre)</div><div class="val hi">${fmtEur(pkvSum7)}</div><div class="det">Netto-Eigenlast</div></div>
+    <div class="kpi"><div class="lbl">§106-Zuschuss ab ${state.benefitStartBC}</div><div class="val ok">${fmtEur(cur.at(Number(state.benefitStartBC)).drvSub)}</div><div class="det">nur in Weg C</div></div>
+  `;
+  const bridgeRows = cur.rows.filter((r) => r.age >= 60 && (r.age <= 70 || r.age % 5 === 0 || r.age === Number(state.avdEnd)));
+  document.getElementById('bridgeTbl').innerHTML =
+    '<thead><tr><th>Alter</th><th>Gesamt vor PKV</th><th>PKV/PV</th><th>Rest-Netto</th><th>Ziel</th><th>Lücke/Puffer</th><th>Depot</th></tr></thead><tbody>' +
+    bridgeRows.map((r) => {
+      const cls = r.gap >= 0 ? 'ok' : 'bad';
+      return `<tr><td>${r.age}</td><td>${fmtEur(r.netAfterPkv + r.pkv)}</td><td>−${fmtEur(r.pkv)}</td><td><strong>${fmtEur(r.netAfterPkv)}</strong></td><td>${fmtEur(r.goal)}</td><td class="${cls}">${r.gap >= 0 ? '+' : ''}${fmtEur(r.gap)}</td><td>${fmtEur(r.depot)}</td></tr>`;
+    }).join('') + '</tbody>';
+
+  renderPresets();
+}
+
+function renderPresets(){
+  let list = {};
+  try { list = JSON.parse(localStorage.getItem(PRESETS_KEY) || '{}'); } catch (e) {}
+  const keys = Object.keys(list);
+  const box = document.getElementById('presetList');
+  if (!keys.length){
+    box.innerHTML = '<div class="small">Noch keine gespeicherten Szenarien.</div>';
+    return;
+  }
+  box.innerHTML = keys.map((k) =>
+    `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+      <span><strong>${k}</strong></span>
+      <span class="row">
+        <button class="btn sec" style="padding:5px 10px;font-size:12px" data-load="${k}">Laden</button>
+        <button class="btn dan" style="padding:5px 10px;font-size:12px" data-del="${k}">✕</button>
+      </span>
+    </div>`
+  ).join('');
+  box.querySelectorAll('[data-load]').forEach((b) => {
+    b.onclick = () => { state = Object.assign({}, DEFAULTS, list[b.dataset.load]); saveState(); syncInputsFromState(); render(); };
+  });
+  box.querySelectorAll('[data-del]').forEach((b) => {
+    b.onclick = () => { delete list[b.dataset.del]; localStorage.setItem(PRESETS_KEY, JSON.stringify(list)); renderPresets(); };
+  });
+}
+
+document.getElementById('chkReal').onchange = (e) => { state.realView = e.target.checked; saveState(); render(); };
+document.getElementById('chkGoalReal').onchange = (e) => { state.goalGrowsWithInflation = e.target.checked; saveState(); render(); };
+
+INPUT_IDS.forEach((id) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const ev = (el.tagName === 'SELECT') ? 'change' : 'input';
+  el.addEventListener(ev, () => {
+    if ((id === 'bGrvNow' || id === 'bVblNow') && el.value === ''){
+      state[id] = '';
+    } else if (el.tagName === 'SELECT' && (id === 'salaryPreset' || id === 'grvScenario')){
+      state[id] = el.value;
+    } else {
+      state[id] = Number(el.value);
+    }
+    saveState();
+    render();
+  });
+});
+
+document.getElementById('mainChart').addEventListener('click', (e) => {
+  if (!lastChartRows.length) return;
+  const rect = e.target.getBoundingClientRect();
+  const padL = 46, padR = 12;
+  const x = e.clientX - rect.left - padL;
+  const cw = rect.width - padL - padR;
+  const idx = Math.max(0, Math.min(lastChartRows.length - 1, Math.floor((x / cw) * lastChartRows.length)));
+  showTipForAge(lastChartRows[idx].age);
+});
+
+document.querySelectorAll('nav button').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll('nav button').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'overview') render();
+  };
+});
+
+document.getElementById('savePresetBtn').onclick = () => {
+  const name = (document.getElementById('presetName').value || '').trim();
+  if (!name) return;
+  let list = {};
+  try { list = JSON.parse(localStorage.getItem(PRESETS_KEY) || '{}'); } catch (e) {}
+  list[name] = Object.assign({}, state);
+  localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
+  document.getElementById('presetName').value = '';
+  renderPresets();
+};
+document.getElementById('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'vorsorge_profil.json';
+  a.click();
+};
+document.getElementById('importFile').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const obj = JSON.parse(reader.result);
+      state = Object.assign({}, DEFAULTS, obj);
+      saveState(); syncInputsFromState(); render();
+    } catch (err) { alert('Ungültige JSON-Datei.'); }
+  };
+  reader.readAsText(file);
+};
+document.getElementById('applyQuickBtn').onclick = () => {
+  try {
+    const obj = JSON.parse(document.getElementById('quickJson').value);
+    state = Object.assign({}, state, obj);
+    saveState(); syncInputsFromState(); render();
+  } catch (err) { alert('Ungültiges JSON-Format.'); }
+};
+document.getElementById('resetBtn').onclick = () => {
+  state = Object.assign({}, DEFAULTS);
+  saveState(); syncInputsFromState(); render();
+};
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').style.display = 'inline-block';
+});
+document.getElementById('installBtn').onclick = async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBtn').style.display = 'none';
+};
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+
+window.addEventListener('resize', () => render());
+syncInputsFromState();
+render();
+</script>
+</body>
+</html>
