@@ -480,7 +480,6 @@ function simulatePath(s, pathId){
       }
     }
 
-    // Credit AVD lump-sum net payout into Depot at avdStart
     if (!lumpCredited && avdLumpNet > 0 && age >= avdStart){
       lumpCredited = true;
       depot += avdLumpNet;
@@ -777,15 +776,16 @@ function renderHeroAndIncome(cur){
       `${altNet} · Vermögen: ${fmtCompact(r.totalWealth)} (${altW})`;
     document.getElementById('incTitle').textContent = ui.incRange === 'all' ? 'Gesamtverlauf (Heute–100)' : 'Einkommensverlauf';
     document.getElementById('incSub').textContent = cur.needMode
-      ? 'Bedarfs-Wasserfall: 1. Rente/Pension → 2. AVD → 3. Dividenden → 4. Entsparen'
+      ? 'Bedarfs-Wasserfall: 1. Rente/Pension → 2. AVD → 3. Dividenden → 4. Entsparen (Grün über Rot = → Depot)'
       : 'Voll-Entnahme: alle Bausteine inkl. Plan-Entsparen';
     document.getElementById('incomeScrubInfo').innerHTML =
       `<span class="age-chip">Alter ${r.age}</span>` +
       `<span>A: <strong>${fmtEur(r.aNet)}</strong></span>` +
       (r.bNet > 0 ? `<span>B: <strong>${fmtEur(r.bNet)}</strong></span>` : '') +
       (r.avdNet > 0 ? `<span>AVD: <strong>${fmtEur(r.avdNet)}</strong></span>` : '') +
-      `<span>Div: <strong>${fmtEur(r.divNet)}</strong></span>` +
+      (r.divNet > 0 ? `<span>Div: <strong>${fmtEur(r.divNet)}</strong></span>` : '') +
       (r.sellNet > 0 ? `<span class="ok">Entsp.: <strong>${fmtEur(r.sellNet)}</strong></span>` : '') +
+      (r.surplusFixed > 1 ? `<span class="ok">→ Depot: <strong>+${fmtEur(r.surplusFixed)}</strong></span>` : '') +
       `<span class="bad">PKV: <strong>−${fmtEur(r.pkv)}</strong></span>` +
       `<span style="color:var(--muted)">(${altValText(r.netAfterPkvNom, r.netAfterPkvReal)})</span>`;
   }
@@ -1243,7 +1243,7 @@ function bindInputs(){
 }
 
 if ('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js?v=7e').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=7f').catch(() => {});
 }
 
 syncInputsFromState();
