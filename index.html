@@ -9,7 +9,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <title>Vorsorge-Planer</title>
-<link rel="stylesheet" href="./styles.css?v=7b">
+<link rel="stylesheet" href="./styles.css?v=7c">
 </head>
 <body>
 <header>
@@ -18,7 +18,7 @@
       <div class="brand">
         <div class="brand-dot"></div>
         <span>Vorsorge</span>
-        <span class="badge" style="margin-left:4px;font-size:10px">v7b</span>
+        <span class="badge" style="margin-left:4px;font-size:10px">v7c</span>
       </div>
       <div class="head-actions">
         <button class="pill-btn" id="installBtn" style="display:none">App laden</button>
@@ -222,8 +222,9 @@
         <div class="field"><label>Person A Netto 75 % (nur Ehe, €)</label><input type="number" id="aNet75NoKids" step="10" min="0"></div>
         <div class="field"><label>Person A Netto 50 % (2 Kinder, €)</label><input type="number" id="aNet50Kids" step="10" min="0"></div>
         <div class="field"><label>Person A Netto 50 % (nur Ehe, €)</label><input type="number" id="aNet50NoKids" step="10" min="0"></div>
-        <div class="field"><label>Person B Netto 100 % (€/M.)</label><input type="number" id="bNetFull" step="50" min="0"></div>
+        <div class="field"><label>Person A Gehaltssteigerung p.a. <span id="v_aIncDyn"></span></label><input type="range" id="aIncDyn" min="0" max="4" step="0.1"></div>
         <div class="field"><label>Person B Gehaltssteigerung p.a. <span id="v_bIncDyn"></span></label><input type="range" id="bIncDyn" min="0" max="4" step="0.1"></div>
+        <div class="field"><label>Person B Netto 100 % (€/M.)</label><input type="number" id="bNetFull" step="50" min="0"></div>
         <div class="field"><label>Kindergeld je Kind (€/M.)</label><input type="number" id="kindergeldAmt" step="1" min="0"></div>
         <div class="field"><label>PKV aktiv heute (90 % Beihilfe, €/M.)</label><input type="number" id="pkvActive" step="10" min="0"></div>
         <div class="field"><label>Lebenshaltung heute (ohne Raten/PKV/AVD, €)</label><input type="number" id="livingMonthly" step="50" min="0"></div>
@@ -329,7 +330,7 @@
           <div class="field"><label>Eheanteil Familienzuschlag (Weg A)</label>
             <select id="spouseShare"><option value="1">100 % (279,58 €)</option><option value="0.5">50 % (139,79 €)</option><option value="0">0 % (0 €)</option></select>
           </div>
-          <div class="field"><label>Besoldungsdynamik p.a. <span id="v_pensionDyn"></span></label><input type="range" id="pensionDyn" min="0" max="4" step="0.1"></div>
+          <div class="field"><label>Pensionsdynamik p.a. <span id="v_pensionDyn"></span></label><input type="range" id="pensionDyn" min="0" max="4" step="0.1"></div>
           <div class="field"><label>Auslandseinsatz-Bonus (+0,5014 J.)</label>
             <select id="missionBonus"><option value="0">Nein (Hauptannahme)</option><option value="1">Ja (+0,5014 J.)</option></select>
           </div>
@@ -490,7 +491,7 @@
   </button>
 </nav>
 
-<script src="./charts.js?v=7b"></script>
-<script src="./app.js?v=7b"></script>
+<script src="./charts.js?v=7c"></script>
+<script src="./app.js?v=7c"></script>
 </body>
 </html>

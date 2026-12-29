@@ -21,6 +21,7 @@ const DEFAULTS = {
   aNet75NoKids: 2850,
   aNet50Kids: 2150,
   aNet50NoKids: 2050,
+  aIncDyn: 1.5,
   bNetFull: 2800,
   bIncDyn: 1.5,
   kindergeldAmt: 259,
@@ -138,7 +139,7 @@ function activeCashflowAt(s, age, serviceEnd){
     const n2 = interpAnchor(qA, Number(s.aNet50Kids) || 0, Number(s.aNet75Kids) || 0, Number(s.aNet100Kids) || 0);
     const n0 = interpAnchor(qA, Number(s.aNet50NoKids) || 0, Number(s.aNet75NoKids) || 0, Number(s.aNet100NoKids) || 0);
     const baseNet = n0 + (n2 - n0) * (kids / 2);
-    aActNet = baseNet * Math.pow(1 + s.pensionDyn / 100, yrs);
+    aActNet = baseNet * Math.pow(1 + (Number(s.aIncDyn) || 0) / 100, yrs);
   }
 
   let bActNet = 0;
@@ -530,15 +531,19 @@ function simulatePath(s, pathId){
     const surplusFixedMonNom = needMode && age >= serviceEnd ? Math.max(0, totalBeforePkvNom - (fl.goalNom + fl.pkvNom)) : 0;
     const afterPkvNom = totalBeforePkvNom - fl.pkvNom - surplusFixedMonNom;
     const scale = s.realView ? (1 / fl.deflator) : 1;
+    const totalWealthNom = depot + (avdBalByAge[age] || 0);
 
     rows.push({
       age,
+      deflator: fl.deflator,
       inActive: age < serviceEnd,
       kids: cf.kids,
       aActNet: cf.aActNet * scale,
       bActNet: cf.bActNet * scale,
       kgNet: cf.kgNet * scale,
       actIn: cf.totalIn * scale,
+      actInNom: cf.totalIn,
+      actInReal: cf.totalIn / fl.deflator,
       living: cf.living * scale,
       pkvAct: cf.pkvAct * scale,
       rates: cf.rates * scale,
@@ -546,6 +551,7 @@ function simulatePath(s, pathId){
       actOut: cf.totalOut * scale,
       freeCash: cf.freeCash * scale,
       depotSave: cf.depotSave * scale,
+      depotSaveNom: cf.depotSave,
       budgetGap: cf.budgetGap * scale,
       saveRatePct: cf.saveRatePct,
       aNet: fl.aNetNom * scale,
@@ -560,13 +566,17 @@ function simulatePath(s, pathId){
       surplusFixed: surplusFixedMonNom * scale,
       totalBeforePkv: (totalBeforePkvNom - surplusFixedMonNom) * scale,
       netAfterPkv: afterPkvNom * scale,
+      netAfterPkvNom: afterPkvNom,
+      netAfterPkvReal: afterPkvNom / fl.deflator,
       goal: fl.goalNom * scale,
       gap: (afterPkvNom - fl.goalNom) * scale,
       depot: depot * scale,
       depotNom: depot,
       avdBal: (avdBalByAge[age] || 0) * scale,
       avdBalNom: (avdBalByAge[age] || 0),
-      totalWealth: (depot + (avdBalByAge[age] || 0)) * scale
+      totalWealth: totalWealthNom * scale,
+      totalWealthNom,
+      totalWealthReal: totalWealthNom / fl.deflator
     });
   }
 
@@ -608,6 +618,12 @@ function saveState(){
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
 }
 
+function altValText(nom, real){
+  return state.realView
+    ? `≈ ${fmtEur(nom)} nom.`
+    : `≈ ${fmtEur(real)} real`;
+}
+
 function wealthPhaseLabel(s, cur, age){
   if (s.withdrawMode === 'need'){
     if (age < cur.serviceEnd) return 'Ansparphase';
@@ -637,6 +653,7 @@ function wealthPhaseLabel(s, cur, age){
 function updateRangeLabels(){
   const map = {
     autoSaveShare: (v) => v + ' %',
+    aIncDyn: (v) => Number(v).toFixed(1).replace('.', ',') + ' %',
     bIncDyn: (v) => Number(v).toFixed(1).replace('.', ',') + ' %',
     goalMonthly: (v) => fmtEur(Number(v)),
     inflation: (v) => Number(v).toFixed(1).replace('.', ',') + ' %',
@@ -695,6 +712,7 @@ function renderHeroAndIncome(cur){
   const dEl = document.getElementById('heroDelta');
 
   if (r.inActive){
+    const altIn = state.realView ? `Konto (nominal): ${fmtEur(r.actInNom)}/M.` : `Kaufkraft 2026: ${fmtEur(r.actInReal)}/M.`;
     document.getElementById('heroLabel').textContent = `Einzahlphase · Haushalts-Einnahmen · Alter ${r.age} (${modeTxt})`;
     document.getElementById('heroValue').textContent = fmtEur(r.actIn) + ' / M.';
     dEl.className = 'hero-delta ' + (r.budgetGap >= -1 ? 'pos' : 'neg');
@@ -702,7 +720,7 @@ function renderHeroAndIncome(cur){
       ? `▲ Depot-Sparrate: ${fmtEur(r.depotSave)}/M. · Sparquote ${fmtPct(r.saveRatePct)}`
       : `▼ Budget-Lücke: ${fmtEur(r.budgetGap)}/M. (Ausgaben zu hoch)`;
     document.getElementById('heroSub').textContent =
-      `Ausgaben + Raten + PKV + AVD: ${fmtEur(r.actOut)} · Vermögen mit ${r.age}: ${fmtEur(r.totalWealth)}`;
+      `${altIn} · Ausgaben: ${fmtEur(r.actOut)} · Vermögen: ${fmtEur(r.totalWealth)}`;
     document.getElementById('incTitle').textContent = 'Einzahlphase · Cashflow';
     document.getElementById('incSub').textContent = 'Lohn A + Lohn B + Kindergeld vs. Ausgaben-Linie (inkl. Raten, PKV, AVD)';
     document.getElementById('incomeScrubInfo').innerHTML =
@@ -711,9 +729,16 @@ function renderHeroAndIncome(cur){
       `<span>B: <strong>${fmtEur(r.bActNet)}</strong></span>` +
       (r.kgNet > 0 ? `<span>KG (${r.kids}): <strong>${fmtEur(r.kgNet)}</strong></span>` : '') +
       `<span class="bad">Ausg.: <strong>−${fmtEur(r.actOut)}</strong></span>` +
-      `<span class="ok">Sparr.: <strong>${fmtEur(r.depotSave)}</strong> (${fmtPct(r.saveRatePct)})</span>`;
+      `<span class="ok">Sparr.: <strong>${fmtEur(r.depotSave)}</strong></span>` +
+      `<span style="color:var(--muted)">(${altValText(r.actInNom, r.actInReal)})</span>`;
   } else {
     const pct = r.goal > 0 ? (r.gap / r.goal) * 100 : 0;
+    const altNet = state.realView
+      ? `Echte Auszahlung (nominal): ${fmtEur(r.netAfterPkvNom)}/M.`
+      : `Heutige Kaufkraft (2026): ${fmtEur(r.netAfterPkvReal)}/M.`;
+    const altW = state.realView
+      ? `${fmtCompact(r.totalWealthNom)} nom.`
+      : `${fmtCompact(r.totalWealthReal)} real`;
     document.getElementById('heroLabel').textContent = `Auszahlphase · Netto nach PKV · Alter ${r.age} (${modeTxt})`;
     document.getElementById('heroValue').textContent = fmtEur(r.netAfterPkv) + ' / M.';
     if (cur.needMode && r.gap >= -1){
@@ -726,7 +751,7 @@ function renderHeroAndIncome(cur){
       dEl.textContent = `${r.gap >= 0 ? '▲ +' : '▼ '}${fmtEur(r.gap)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')} %) vs. Ziel ${fmtEur(r.goal)}`;
     }
     document.getElementById('heroSub').textContent =
-      `Gesamtvermögen mit ${r.age}: ${fmtEur(r.totalWealth)} (Depot ${fmtEur(r.depot)} · AVD ${fmtEur(r.avdBal)})`;
+      `${altNet} · Vermögen: ${fmtCompact(r.totalWealth)} (${altW})`;
     document.getElementById('incTitle').textContent = ui.incRange === 'all' ? 'Gesamtverlauf (Heute–100)' : 'Einkommensverlauf';
     document.getElementById('incSub').textContent = cur.needMode
       ? 'Bedarfs-Wasserfall: 1. Rente/Pension → 2. AVD → 3. Dividenden → 4. Entsparen'
@@ -739,7 +764,7 @@ function renderHeroAndIncome(cur){
       `<span>Div: <strong>${fmtEur(r.divNet)}</strong></span>` +
       (r.sellNet > 0 ? `<span class="ok">Entsp.: <strong>${fmtEur(r.sellNet)}</strong></span>` : '') +
       `<span class="bad">PKV: <strong>−${fmtEur(r.pkv)}</strong></span>` +
-      (r.savedSurplus > 1 ? `<span class="ok">Gespart: <strong>+${fmtEur(r.savedSurplus)}</strong></span>` : '');
+      `<span style="color:var(--muted)">(${altValText(r.netAfterPkvNom, r.netAfterPkvReal)})</span>`;
   }
 
   IncomeChart.render(document.getElementById('mainChart'), cur.rows, ui.incRange, ui.incAge, (age) => {
@@ -753,7 +778,7 @@ function renderWealthBlock(cur){
   document.getElementById('wealthScrubInfo').innerHTML =
     `<span class="age-chip">Alter ${r.age}</span>` +
     `<span>${wealthPhaseLabel(state, cur, r.age)}</span>` +
-    `<span>Gesamt: <strong class="ok">${fmtEur(r.totalWealth)}</strong></span>` +
+    `<span>Gesamt: <strong class="ok">${fmtEur(r.totalWealth)}</strong> <span style="color:var(--muted)">(${state.realView ? fmtCompact(r.totalWealthNom) + ' nom.' : fmtCompact(r.totalWealthReal) + ' real'})</span></span>` +
     `<span>Depot: <strong>${fmtEur(r.depot)}</strong></span>` +
     `<span>AVD: <strong>${fmtEur(r.avdBal)}</strong></span>`;
 
@@ -817,7 +842,7 @@ function renderAnalytics(resA, resB, resC, cur){
     document.getElementById('donutChart'),
     dItems,
     fmtEur(dr.inActive ? dr.actIn : dr.netAfterPkv),
-    dr.inActive ? 'Haushalts-Netto' : 'Rest-Netto'
+    dr.inActive ? altValText(dr.actInNom, dr.actInReal) : altValText(dr.netAfterPkvNom, dr.netAfterPkvReal)
   );
   document.getElementById('donutList').innerHTML = dItems.map((it) => {
     const p = dTot > 0 ? (it.val / dTot) * 100 : 0;
@@ -924,8 +949,8 @@ function render(){
   const rNow = cur.at(Math.floor(state.currentAge)), r67 = cur.at(67), r86 = cur.at(86);
   document.getElementById('topKpis').innerHTML = `
     <div class="kpi"><div class="lbl">Sparrate heute (${rNow.age})</div><div class="val ok">${fmtEur(rNow.depotSave)}</div><div class="det">Sparquote ${fmtPct(rNow.saveRatePct)}</div></div>
-    <div class="kpi"><div class="lbl">Netto mit 67</div><div class="val ${r67.gap >= -1 ? 'ok' : 'bad'}">${fmtEur(r67.netAfterPkv)}</div><div class="det">${cur.needMode && r67.savedSurplus > 1 ? '+' + fmtEur(r67.savedSurplus) + ' gespart' : (r67.gap >= 0 ? '+' : '') + fmtEur(r67.gap) + ' vs. Ziel'}</div></div>
-    <div class="kpi"><div class="lbl">Nach AVD (86)</div><div class="val ${r86.gap >= -1 ? 'ok' : 'bad'}">${fmtEur(r86.netAfterPkv)}</div><div class="det">Entsp.: ${fmtEur(r86.sellNet)}/M.</div></div>
+    <div class="kpi"><div class="lbl">Netto mit 67</div><div class="val ${r67.gap >= -1 ? 'ok' : 'bad'}">${fmtEur(r67.netAfterPkv)}</div><div class="det">${altValText(r67.netAfterPkvNom, r67.netAfterPkvReal)}</div></div>
+    <div class="kpi"><div class="lbl">Nach AVD (86)</div><div class="val ${r86.gap >= -1 ? 'ok' : 'bad'}">${fmtEur(r86.netAfterPkv)}</div><div class="det">${altValText(r86.netAfterPkvNom, r86.netAfterPkvReal)}</div></div>
   `;
 
   const wExit = cur.at(cur.serviceEnd), wAvdS = cur.at(Number(state.avdStart)), wDepEnd = cur.at(cur.depotDraw.end);
@@ -952,7 +977,7 @@ function render(){
       </div>
       <div class="pl-right">
         <div class="pl-num ${m67.gap >= -1 ? 'ok' : ''}">${fmtEur(m67.netAfterPkv)}</div>
-        <div class="pl-meta">mit 67 · Depot ${r.depotDraw.end}: ${fmtCompact(mEnd.depot)}</div>
+        <div class="pl-meta">${altValText(m67.netAfterPkvNom, m67.netAfterPkvReal)} · Depot ${r.depotDraw.end}: ${fmtCompact(mEnd.depot)}</div>
       </div>
     </div>`;
   }).join('');
@@ -978,7 +1003,7 @@ function render(){
       const colLast = cur.needMode && r.savedSurplus > 1
         ? `<td class="ok">+${fmtEur(r.savedSurplus)} gesp.</td>`
         : `<td class="${r.gap >= -1 ? 'ok' : 'bad'}">${r.gap >= 0 ? '+' : ''}${fmtEur(r.gap)}</td>`;
-      return `<tr><td>${a}</td><td>${fmtEur(r.aNet + r.bNet)}</td><td>${fmtEur(r.avdNet)}</td><td>${fmtEur(r.divNet)}</td><td class="ok">${fmtEur(r.sellNet)}</td><td class="bad">−${fmtEur(r.pkv)}</td><td><strong>${fmtEur(r.netAfterPkv)}</strong></td>${colLast}</tr>`;
+      return `<tr><td>${a}</td><td>${fmtEur(r.aNet + r.bNet)}</td><td>${fmtEur(r.avdNet)}</td><td>${fmtEur(r.divNet)}</td><td class="ok">${fmtEur(r.sellNet)}</td><td class="bad">−${fmtEur(r.pkv)}</td><td><strong>${fmtEur(r.netAfterPkv)}</strong><div style="font-size:10px;color:var(--muted)">${altValText(r.netAfterPkvNom, r.netAfterPkvReal)}</div></td>${colLast}</tr>`;
     }).join('') + '</tbody>';
 
   document.getElementById('accumSummary').innerHTML =
@@ -1049,7 +1074,7 @@ function render(){
       const col = cur.needMode && r.savedSurplus > 1
         ? `<td class="ok">+${fmtEur(r.savedSurplus)}</td>`
         : `<td class="${r.gap >= -1 ? 'ok' : 'bad'}">${r.gap >= 0 ? '+' : ''}${fmtEur(r.gap)}</td>`;
-      return `<tr><td>${r.age}</td><td>${fmtEur(r.totalBeforePkv)}</td><td class="bad">−${fmtEur(r.pkv)}</td><td><strong>${fmtEur(r.netAfterPkv)}</strong></td><td>${fmtEur(r.goal)}</td>${col}<td>${fmtEur(r.depot)}</td></tr>`;
+      return `<tr><td>${r.age}</td><td>${fmtEur(r.totalBeforePkv)}</td><td class="bad">−${fmtEur(r.pkv)}</td><td><strong>${fmtEur(r.netAfterPkv)}</strong><div style="font-size:10px;color:var(--muted)">${altValText(r.netAfterPkvNom, r.netAfterPkvReal)}</div></td><td>${fmtEur(r.goal)}</td>${col}<td>${fmtEur(r.depot)}</td></tr>`;
     }).join('') + '</tbody>';
 
   if (document.getElementById('tab-analytics').classList.contains('active')){
