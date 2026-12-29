@@ -211,12 +211,13 @@ function netDivAndSellYear(grossDiv, sellGrossYr, depotVal, costBasis, allowance
   const sellNet = sellGrossYr - sellTax;
   return { divNet, sellNet, divTax, sellTax, gainRatio };
 }
-function grossSellForNet(netTarget, depotVal, costBasis, remAllow, taxRate){
-  if (netTarget <= 0 || depotVal <= 0) return { gross: 0, net: 0, tax: 0 };
+function grossSellForNet(netTarget, depotVal, costBasis, remAllow, taxRate, maxSell){
+  const cap = (maxSell === undefined) ? depotVal : Math.min(depotVal, Math.max(0, maxSell));
+  if (netTarget <= 0 || depotVal <= 0 || cap <= 0) return { gross: 0, net: 0, tax: 0 };
   const t = taxRate;
   const g = Math.max(0, (depotVal - costBasis) / depotVal);
   let gross = (netTarget * g <= remAllow) ? netTarget : (netTarget - remAllow * t) / (1 - g * t);
-  gross = Math.min(depotVal, Math.max(0, gross));
+  gross = Math.min(cap, Math.max(0, gross));
   const gain = gross * g;
   const tax = Math.max(0, gain - remAllow) * t;
   return { gross, net: gross - tax, tax };
@@ -418,7 +419,9 @@ function simulatePath(s, pathId){
       divReinvYr = divNetAvailYr - divUsedYr;
       const remNeed2 = remNeed - divUsedYr;
       if (remNeed2 > 0 && drawEnabled){
-        const res = grossSellForNet(remNeed2, depotVal, cbVal, remAllow, depTax);
+        const floorNom = targetReal ? targetInput * fl.deflator : targetInput;
+        const maxSellable = Math.max(0, depotVal - floorNom);
+        const res = grossSellForNet(remNeed2, depotVal, cbVal, remAllow, depTax, maxSellable);
         sellGrossYr = res.gross;
         sellNetYr = res.net;
         sellTaxYr = res.tax;
@@ -999,7 +1002,7 @@ function render(){
     `<strong>Heute (Alter ${rNow.age}):</strong> Einnahmen ${fmtEur(rNow.actIn)} (A ${fmtEur(rNow.aActNet)} · B ${fmtEur(rNow.bActNet)} · KG ${fmtEur(rNow.kgNet)}) − Ausgaben ${fmtEur(rNow.actOut)} = <strong>Depot-Sparrate ${fmtEur(rNow.depotSave)}/M.</strong> · Puffer ${fmtEur(rNow.budgetGap)}/M. (Sparquote ${fmtPct(rNow.saveRatePct)}).`;
 
   document.getElementById('modeExplain').innerHTML = cur.needMode
-    ? '<strong>Nur Bedarf aktiv:</strong> Reihenfolge zur Bedarfsdeckung: <strong>1. Pension/Rente → 2. AVD → 3. Dividenden → 4. Depot-Entsparen</strong>. Alles darüber bleibt im Depot und wird automatisch weitergespart.'
+    ? '<strong>Nur Bedarf aktiv:</strong> Reihenfolge zur Bedarfsdeckung: <strong>1. Pension/Rente → 2. AVD → 3. Dividenden → 4. Depot-Entsparen (bis Untergrenze)</strong>. Alles darüber bleibt im Depot und wird automatisch weitergespart.'
     : '<strong>Voll-Entnahme aktiv:</strong> Alle Bausteine zahlen voll aus; das Depot entspart planmäßig auf den Ziel-Restbetrag.';
 
   const def67 = Math.pow(1 + state.inflation / 100, Math.max(0, 67 - Number(state.currentAge)));
@@ -1016,7 +1019,7 @@ function render(){
     `Ruhegehaltfähige Basis heute: ${fmtEur(cur.pensionBasisToday)} · Weg C Entgeltpunkte: ${resC.grvEpA.toFixed(2).replace('.', ',')} EP.`;
 
   document.getElementById('depotDetail').textContent =
-    `Effektiver Depot-Steuersatz: ${Number(state.depotTaxRate).toFixed(2).replace('.', ',')} % · Kursrendite (Gesamt − Dividende): ${(state.depotTotalRet - state.divGrossYield).toFixed(2).replace('.', ',')} % p.a.`;
+    `Effektiver Depot-Steuersatz: ${Number(state.depotTaxRate).toFixed(2).replace('.', ',')} % · Kursrendite (Gesamt − Dividende): ${(state.depotTotalRet - state.divGrossYield).toFixed(2).replace('.', ',')} % p.a. · Geschützte Untergrenze: ${fmtEur(Number(state.depotTargetEnd) || 0)} (${Number(state.depotTargetReal) ? 'Kaufkraft heute' : 'nominal'}).`;
 
   document.getElementById('avdDetail').textContent =
     `AVD-Kapital bei ${state.avdStart}: ${fmtEur(cur.avdCap)} (Zulagen: ${fmtEur(cur.totalSubsidies)})` +
@@ -1243,7 +1246,7 @@ function bindInputs(){
 }
 
 if ('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js?v=7f').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=7g').catch(() => {});
 }
 
 syncInputsFromState();
