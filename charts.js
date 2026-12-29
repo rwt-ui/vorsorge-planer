@@ -31,12 +31,29 @@ function attachScrubber(canvas, padL, padR, getCount, onIndex){
   window.addEventListener('pointerup', () => { dragging = false; });
 }
 
+function drawMilestoneMarker(ctx, x, padT, ch, label, color){
+  ctx.save();
+  ctx.strokeStyle = color || 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(x, padT);
+  ctx.lineTo(x, padT + ch);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = color || 'rgba(255,255,255,0.55)';
+  ctx.font = '10px -apple-system,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, x, padT + 10);
+  ctx.restore();
+}
+
 // 1. INCOME STACKED BAR CHART (Supports Einzahlphase, Auszahlphase & Gesamt)
 const IncomeChart = {
   rows: [],
   activeIdx: -1,
   onSelect: null,
-  render(canvas, rows, mode, activeAge, onSelect){
+  render(canvas, rows, mode, activeAge, onSelect, markers){
     this.onSelect = onSelect;
     let sub = rows;
     if (mode === 'active') sub = rows.filter((r) => r.inActive);
@@ -52,10 +69,10 @@ const IncomeChart = {
     this.activeIdx = idx;
 
     const { ctx, W, H } = setupCanvas(canvas, 250);
-    const padL = 48, padR = 12, padT = 14, padB = 26;
+    const padL = 48, padR = 12, padT = 16, padB = 26;
     const cw = W - padL - padR, ch = H - padT - padB;
     const maxVal = Math.max(2000, ...sub.map((r) => {
-      if (r.inActive) return Math.max(r.actIn, r.actOut);
+      if (r.inActive) return Math.max(r.actIn, r.actOut + r.depotSave);
       return Math.max(r.totalBeforePkv, r.goal + r.pkv);
     })) * 1.12;
 
@@ -97,6 +114,34 @@ const IncomeChart = {
       }
     });
 
+    // Vertical milestone markers (e.g., Arbeitsende, AVD-Ende)
+    if (Array.isArray(markers)){
+      markers.forEach((m) => {
+        const mi = sub.findIndex((r) => r.age === m.age);
+        if (mi > 0 && mi < sub.length - 1){
+          drawMilestoneMarker(ctx, padL + (mi + 0.5) * stepW, padT, ch, m.label, m.color);
+        }
+      });
+    }
+
+    // Green dashed line in active phase: Expenses + Depot Savings Rate (shows free buffer above)
+    if (sub.some((r) => r.inActive)){
+      ctx.save();
+      ctx.strokeStyle = '#00d68f';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      let started = false;
+      sub.forEach((r, i) => {
+        if (!r.inActive){ started = false; return; }
+        const x = padL + (i + 0.5) * stepW;
+        const y = padT + ch - ((r.actOut + r.depotSave) / maxVal) * ch;
+        if (!started){ ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Red line: Expenses (inActive) / Goal + PKV (retire)
     ctx.strokeStyle = '#ff4d5a';
     ctx.lineWidth = 2;
@@ -131,7 +176,7 @@ const WealthChart = {
   rows: [],
   activeIdx: -1,
   onSelect: null,
-  render(canvas, rows, style, activeAge, onSelect){
+  render(canvas, rows, style, activeAge, onSelect, markers){
     this.rows = rows;
     this.onSelect = onSelect;
     let idx = rows.findIndex((r) => r.age === activeAge);
@@ -214,6 +259,15 @@ const WealthChart = {
       }
     }
 
+    if (Array.isArray(markers)){
+      markers.forEach((m) => {
+        const mi = rows.findIndex((r) => r.age === m.age);
+        if (mi > 0 && mi < rows.length - 1){
+          drawMilestoneMarker(ctx, padL + (mi + 0.5) * stepW, padT, ch, m.label, m.color);
+        }
+      });
+    }
+
     rows.forEach((r, i) => {
       if (r.age % 10 === 0 || (rows.length < 45 && r.age % 5 === 0)){
         ctx.fillStyle = i === this.activeIdx ? '#ffffff' : '#8e8e93';
@@ -239,14 +293,14 @@ const WealthChart = {
   }
 };
 
-// 3. MULTI-LINE COMPARISON CHART
+// 3. MULTI-LINE COMPARISON CHART (starts at currentAge)
 const CompareChart = {
   ages: [],
   activeIdx: -1,
   onSelect: null,
   render(canvas, resA, resB, resC, metric, activeAge, onSelect){
     this.onSelect = onSelect;
-    const minA = 50;
+    const minA = resA.rows.length ? resA.rows[0].age : 40;
     const ages = resA.rows.filter((r) => r.age >= minA).map((r) => r.age);
     this.ages = ages;
     let idx = ages.indexOf(activeAge);
@@ -262,7 +316,7 @@ const CompareChart = {
           if (a >= res.serviceEnd) cum += r.netAfterPkv * 12;
           return cum;
         }
-        return r.netAfterPkv;
+        return r.inActive ? r.actIn : r.netAfterPkv;
       });
     };
     const sA = getSeries(resA), sB = getSeries(resB), sC = getSeries(resC);
