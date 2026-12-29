@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
-<title>Vorsorge-Planer</title>
-<link rel="stylesheet" href="./styles.css?v=7g">
+<title>Vorsorge-Planer · Ralf &amp; Jana</title>
+<link rel="stylesheet" href="./styles.css?v=7h">
 </head>
 <body>
 <header>
@@ -17,8 +17,8 @@
     <div class="head-top">
       <div class="brand">
         <div class="brand-dot"></div>
-        <span>Vorsorge</span>
-        <span class="badge" style="margin-left:4px;font-size:10px">v7g</span>
+        <span>Ralf &amp; Jana</span>
+        <span class="badge" style="margin-left:4px;font-size:10px">v7h</span>
       </div>
       <div class="head-actions">
         <button class="pill-btn" id="installBtn" style="display:none">App laden</button>
@@ -61,8 +61,8 @@
       <div class="scrub-bar" id="incomeScrubInfo"></div>
       <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
       <div class="legend" id="incLegend">
-        <span><i style="background:#ffffff"></i>Person A</span>
-        <span><i style="background:#5e9eff"></i>Person B</span>
+        <span><i style="background:#ffffff"></i>Ralf</span>
+        <span><i style="background:#5e9eff"></i>Jana</span>
         <span><i style="background:#ffb800"></i>Div. / Kindergeld</span>
         <span><i style="background:#00d68f"></i>Entsparen / → Depot</span>
         <span><i style="background:#b185ff"></i>AVD</span>
@@ -216,15 +216,15 @@
           <label>Überschuss-Sparanteil <span id="v_autoSaveShare"></span></label>
           <input type="range" id="autoSaveShare" min="20" max="100" step="5">
         </div>
-        <div class="field"><label>Person A Netto 100 % (2 Kinder, €)</label><input type="number" id="aNet100Kids" step="10" min="0"></div>
-        <div class="field"><label>Person A Netto 100 % (nur Ehe, €)</label><input type="number" id="aNet100NoKids" step="10" min="0"></div>
-        <div class="field"><label>Person A Netto 75 % (2 Kinder, €)</label><input type="number" id="aNet75Kids" step="10" min="0"></div>
-        <div class="field"><label>Person A Netto 75 % (nur Ehe, €)</label><input type="number" id="aNet75NoKids" step="10" min="0"></div>
-        <div class="field"><label>Person A Netto 50 % (2 Kinder, €)</label><input type="number" id="aNet50Kids" step="10" min="0"></div>
-        <div class="field"><label>Person A Netto 50 % (nur Ehe, €)</label><input type="number" id="aNet50NoKids" step="10" min="0"></div>
-        <div class="field"><label>Person A Gehaltssteigerung p.a. <span id="v_aIncDyn"></span></label><input type="range" id="aIncDyn" min="0" max="4" step="0.1"></div>
-        <div class="field"><label>Person B Gehaltssteigerung p.a. <span id="v_bIncDyn"></span></label><input type="range" id="bIncDyn" min="0" max="4" step="0.1"></div>
-        <div class="field"><label>Person B Netto 100 % (€/M.)</label><input type="number" id="bNetFull" step="50" min="0"></div>
+        <div class="field"><label>Ralf Netto 100 % (2 Kinder, €)</label><input type="number" id="aNet100Kids" step="10" min="0"></div>
+        <div class="field"><label>Ralf Netto 100 % (nur Ehe, €)</label><input type="number" id="aNet100NoKids" step="10" min="0"></div>
+        <div class="field"><label>Ralf Netto 75 % (2 Kinder, €)</label><input type="number" id="aNet75Kids" step="10" min="0"></div>
+        <div class="field"><label>Ralf Netto 75 % (nur Ehe, €)</label><input type="number" id="aNet75NoKids" step="10" min="0"></div>
+        <div class="field"><label>Ralf Netto 50 % (2 Kinder, €)</label><input type="number" id="aNet50Kids" step="10" min="0"></div>
+        <div class="field"><label>Ralf Netto 50 % (nur Ehe, €)</label><input type="number" id="aNet50NoKids" step="10" min="0"></div>
+        <div class="field"><label>Ralf Gehaltssteigerung p.a. <span id="v_aIncDyn"></span></label><input type="range" id="aIncDyn" min="0" max="4" step="0.1"></div>
+        <div class="field"><label>Jana Gehaltssteigerung p.a. <span id="v_bIncDyn"></span></label><input type="range" id="bIncDyn" min="0" max="4" step="0.1"></div>
+        <div class="field"><label>Jana Netto 100 % (€/M.)</label><input type="number" id="bNetFull" step="50" min="0"></div>
         <div class="field"><label>Kindergeld je Kind (€/M.)</label><input type="number" id="kindergeldAmt" step="1" min="0"></div>
         <div class="field"><label>PKV aktiv heute (90 % Beihilfe, €/M.)</label><input type="number" id="pkvActive" step="10" min="0"></div>
         <div class="field"><label>Lebenshaltung heute (ohne Raten/PKV/AVD, €)</label><input type="number" id="livingMonthly" step="50" min="0"></div>
@@ -272,8 +272,8 @@
     </div>
 
     <div class="card">
-      <h2>Arbeitsende &amp; Leistungsbeginn</h2>
-      <p class="sub">Bestimme frei, wann du aufhörst zu arbeiten – als Beamter (Weg A) oder bei Ausstieg (Weg B/C).</p>
+      <h2>Arbeitsende &amp; Leistungsbeginn (Ralf)</h2>
+      <p class="sub">Bestimme frei, wann Ralf aufhört zu arbeiten – als Beamter (Weg A) oder bei Ausstieg (Weg B/C).</p>
       <div class="grid2">
         <div class="field"><label>Weg A: Ruhestandsalter <span id="v_retireAgeA"></span></label><input type="range" id="retireAgeA" min="63" max="67" step="1"></div>
         <div class="field"><label>Weg B/C: Ausstiegsalter <span id="v_exitAge"></span></label><input type="range" id="exitAge" min="50" max="67" step="1"></div>
@@ -287,7 +287,7 @@
     </div>
 
     <div class="card">
-      <h2>Stufenweise Teilzeit &amp; manuelle Sparraten (Person A)</h2>
+      <h2>Stufenweise Teilzeit &amp; manuelle Sparraten (Ralf)</h2>
       <div class="grid2">
         <div class="field"><label>Phase 1: bis Alter <span id="v_p1End"></span></label><input type="range" id="p1End" min="45" max="65" step="1"></div>
         <div class="field"><label>Phase 1: Arbeitszeit <span id="v_p1Pct"></span></label><input type="range" id="p1Pct" min="50" max="100" step="5"></div>
@@ -303,7 +303,7 @@
     </div>
 
     <div class="card">
-      <h2>Teilzeit Person B</h2>
+      <h2>Teilzeit Jana</h2>
       <div class="grid3">
         <div class="field"><label>Teilzeit ab Alter <span id="v_bRedAge"></span></label><input type="range" id="bRedAge" min="45" max="67" step="1"></div>
         <div class="field"><label>Quote vorher <span id="v_bPctBefore"></span></label><input type="range" id="bPctBefore" min="50" max="100" step="5"></div>
@@ -315,7 +315,7 @@
   <!-- TAB 4: BAUSTEINE -->
   <section class="tab" id="tab-modules">
     <details open>
-      <summary><span>1. Beamtenversorgung / Altersgeld / GRV (Person A)</span></summary>
+      <summary><span>1. Beamtenversorgung / Altersgeld / GRV (Ralf)</span></summary>
       <div class="det-body">
         <div class="grid2">
           <div class="field"><label>Aktuelles Alter (Jahre)</label><input type="number" id="currentAge" step="0.1" min="25" max="64"></div>
@@ -396,8 +396,8 @@
       <summary><span>3. Altersvorsorgedepot (AVD ab 2027)</span></summary>
       <div class="det-body">
         <div class="grid2">
-          <div class="field"><label>Beitrag Person A (€/M.) <span id="v_avdA"></span></label><input type="range" id="avdA" min="0" max="300" step="10"></div>
-          <div class="field"><label>Beitrag Person B (€/M.) <span id="v_avdB"></span></label><input type="range" id="avdB" min="0" max="300" step="10"></div>
+          <div class="field"><label>Beitrag Ralf (€/M.) <span id="v_avdA"></span></label><input type="range" id="avdA" min="0" max="300" step="10"></div>
+          <div class="field"><label>Beitrag Jana (€/M.) <span id="v_avdB"></span></label><input type="range" id="avdB" min="0" max="300" step="10"></div>
           <div class="field"><label>Riester-Übertrag 2027 (€)</label><input type="number" id="riesterTransfer" step="500" min="0"></div>
           <div class="field"><label>Ansparrendite p.a. <span id="v_avdAccRet"></span></label><input type="range" id="avdAccRet" min="2" max="9" step="0.1"></div>
           <div class="field"><label>Kinderzulage / Kindergeld Kind 1 <span id="v_child1Yrs"></span></label><input type="range" id="child1Yrs" min="0" max="10" step="1"></div>
@@ -412,19 +412,25 @@
     </details>
 
     <details>
-      <summary><span>4. Person B – GRV &amp; VBLklassik</span></summary>
+      <summary><span>4. Jana – GRV &amp; VBLklassik</span></summary>
       <div class="det-body">
         <div class="grid2">
-          <div class="field"><label>GRV-Rentenpunkte heute</label><input type="number" id="bGrvNow" step="0.1" min="0" placeholder="noch offen"></div>
+          <div class="field"><label>GRV-Rentenpunkte heute</label><input type="number" id="bGrvNow" step="0.01" min="0" placeholder="noch offen"></div>
           <div class="field"><label>GRV-Punkte / Vollzeitjahr</label><input type="number" id="bGrvPerYr" step="0.05" min="0"></div>
           <div class="field"><label>Aktueller Rentenwert (€, 07/2026)</label><input type="number" id="rentenwert" step="0.01" min="30"></div>
           <div class="field"><label>Rentendynamik p.a. <span id="v_grvDyn"></span></label><input type="range" id="grvDyn" min="0" max="4" step="0.1"></div>
-          <div class="field"><label>VBL-Punkte heute</label><input type="number" id="bVblNow" step="0.5" min="0" placeholder="noch offen"></div>
+          <div class="field"><label>VBL-Punkte heute</label><input type="number" id="bVblNow" step="0.1" min="0" placeholder="noch offen"></div>
           <div class="field"><label>VBL-Punkte / Vollzeitjahr</label><input type="number" id="bVblPerYr" step="0.1" min="0"></div>
-          <div class="field"><label>Rentenbeginn Person B <span id="v_bRetireAge"></span></label><input type="range" id="bRetireAge" min="63" max="67" step="1"></div>
+          <div class="field"><label>Rentenbeginn Jana <span id="v_bRetireAge"></span></label><input type="range" id="bRetireAge" min="63" max="67" step="1"></div>
+          <div class="field"><label>45 Beitragsjahre (ab 65 abschlagsfrei)</label>
+            <select id="bHas45Years">
+              <option value="0">Nein / noch offen (reguläre Abschläge)</option>
+              <option value="1">Ja – 0 % Abschlag ab 65 (§ 38 SGB VI)</option>
+            </select>
+          </div>
           <div class="field"><label>VBL-Dynamik ab Rente (%)</label><input type="number" id="vblPostDyn" step="0.1" min="0" max="3"></div>
         </div>
-        <div class="note">VBLklassik: 4 € Messbetrag, 1-%-Dynamik erst ab laufendem Rentenbezug.</div>
+        <div class="note">VBLklassik: 4 € Messbetrag, Abschlag max. 10,8 % (§ 35 VBL-Satzung), 1-%-Dynamik erst ab laufendem Rentenbezug. GRV: Abschlag max. 14,4 % ab 63 (bei ≥ 35 Versicherungsjahren) bzw. 0 % ab 65 bei 45 Beitragsjahren.</div>
       </div>
     </details>
 
@@ -436,7 +442,7 @@
           <div class="field"><label>PKV + Pflege ohne Beihilfe (Weg B/C, €/M.)</label><input type="number" id="pkvFull" step="25" min="0"></div>
           <div class="field"><label>PKV-Steigerung p.a. <span id="v_pkvDyn"></span></label><input type="range" id="pkvDyn" min="0" max="6" step="0.2"></div>
           <div class="field"><label>Steuer Pension/Altersgeld <span id="v_taxPens"></span></label><input type="range" id="taxPens" min="0" max="35" step="1"></div>
-          <div class="field"><label>Abzüge GRV + VBL <span id="v_taxGrv"></span></label><input type="range" id="taxGrv" min="0" max="35" step="1"></div>
+          <div class="field"><label>Abzüge GRV + VBL (Jana) <span id="v_taxGrv"></span></label><input type="range" id="taxGrv" min="0" max="35" step="1"></div>
           <div class="field"><label>Nachgelagerte Steuer AVD <span id="v_taxAvd"></span></label><input type="range" id="taxAvd" min="0" max="35" step="1"></div>
         </div>
       </div>
@@ -472,7 +478,7 @@
 
     <div class="card">
       <h2>Rechts- &amp; Rechenhinweis</h2>
-      <p class="note" style="margin:0">Planungsmodell Rechenstand 2026 (SächsBeamtVG § 15, Altersgeld § 92/96 ohne Familienzuschlag &amp; Beihilfe, SächsBhVO § 57 verstetigte 90-%-Beihilfe ab 2 Kindern, SGB VI Rentenwert 42,52 € &amp; § 106 PKV-Zuschuss 8,75 %, VBLklassik 4 € Messbetrag, AVD ab 2027, wählbare Abgeltungsteuer inkl. KiSt/ETF-Teilfreistellung). Keine behördliche Festsetzung.</p>
+      <p class="note" style="margin:0">Planungsmodell Rechenstand 2026 (SächsBeamtVG § 15, Altersgeld § 92/96 ohne Familienzuschlag &amp; Beihilfe, SächsBhVO § 57 verstetigte 90-%-Beihilfe ab 2 Kindern, SGB VI Rentenwert 42,52 € &amp; § 106 PKV-Zuschuss 8,75 %, VBLklassik 4 € Messbetrag &amp; max. 10,8 % Abschlag, AVD ab 2027, wählbare Abgeltungsteuer inkl. KiSt/ETF-Teilfreistellung). Keine behördliche Festsetzung.</p>
     </div>
   </section>
 </main>
@@ -500,7 +506,7 @@
   </button>
 </nav>
 
-<script src="./charts.js?v=7g"></script>
-<script src="./app.js?v=7g"></script>
+<script src="./charts.js?v=7h"></script>
+<script src="./app.js?v=7h"></script>
 </body>
 </html>
