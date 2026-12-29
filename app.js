@@ -31,6 +31,7 @@ const DEFAULTS = {
   p1End: 50, p1Pct: 100, p1Save: 1200,
   p2End: 60, p2Pct: 75,  p2Save: 600,
   p3Pct: 50, p3Save: 300,
+  saveDyn: 1.5,
   retireAgeA: 67,
   exitAge: 60,
   benefitStartBC: 63,
@@ -165,7 +166,7 @@ function activeCashflowAt(s, age, serviceEnd){
   const depotSave = (age < serviceEnd)
     ? (s.saveMode === 'auto'
         ? Math.max(0, freeCash * ((Number(s.autoSaveShare) || 100) / 100))
-        : saveRateAt(s, age))
+        : saveRateAt(s, age) * Math.pow(1 + (Number(s.saveDyn) || 0) / 100, yrs))
     : 0;
   const budgetGap = freeCash - depotSave;
   const saveRatePct = totalIn > 0 ? ((depotSave + avdSave) / totalIn) * 100 : 0;
@@ -670,6 +671,7 @@ function updateRangeLabels(){
     autoSaveShare: (v) => v + ' %',
     aIncDyn: (v) => Number(v).toFixed(1).replace('.', ',') + ' %',
     bIncDyn: (v) => Number(v).toFixed(1).replace('.', ',') + ' %',
+    saveDyn: (v) => Number(v).toFixed(1).replace('.', ',') + ' %',
     goalMonthly: (v) => fmtEur(Number(v)),
     inflation: (v) => Number(v).toFixed(1).replace('.', ',') + ' %',
     retireAgeA: (v) => v + ' J.', exitAge: (v) => v + ' J.',
@@ -1008,7 +1010,7 @@ function render(){
   const brLen = Math.max(0, Number(state.benefitStartBC) - Number(state.exitAge));
   document.getElementById('bridgeLenInfo').textContent = brLen > 0 ? `${brLen} Jahre (${state.exitAge}–${state.benefitStartBC})` : 'Keine Brücke (direkter Bezug)';
   document.getElementById('phaseSummary').textContent =
-    `Gewichtete Dienstjahre (${state.path}): ${cur.yearsRounded.toFixed(2).replace('.', ',')} J. → Ruhegehaltssatz ${fmtPct(cur.rawRate)} · Abschlag ${fmtPct(cur.penaltyA * 100)}.`;
+    `Gewichtete Dienstjahre (${state.path}): ${cur.yearsRounded.toFixed(2).replace('.', ',')} J. → Ruhegehaltssatz ${fmtPct(cur.rawRate)} · Abschlag ${fmtPct(cur.penaltyA * 100)} · Sparraten-Dynamik ${fmtPct(Number(state.saveDyn) || 0)} p.a.`;
 
   document.getElementById('pensionDetail').textContent =
     `Ruhegehaltfähige Basis heute: ${fmtEur(cur.pensionBasisToday)} · Weg C Entgeltpunkte: ${resC.grvEpA.toFixed(2).replace('.', ',')} EP.`;
@@ -1241,7 +1243,7 @@ function bindInputs(){
 }
 
 if ('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js?v=7d').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=7e').catch(() => {});
 }
 
 syncInputsFromState();
