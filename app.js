@@ -90,7 +90,7 @@ const SALARY_BASES = {
 const SPOUSE_FULL = 279.58;
 
 const ui = {
-  incRange: '50-100',
+  incRange: 'retire',
   incAge: 67,
   wealthStyle: 'area',
   wealthAge: 65,
@@ -688,37 +688,59 @@ function renderRatesList(){
 let cachedSim = null;
 
 function renderHeroAndIncome(cur){
+  if (ui.incRange === 'active' && ui.incAge >= cur.serviceEnd) ui.incAge = Math.floor(state.currentAge);
+  if (ui.incRange === 'retire' && ui.incAge < cur.serviceEnd) ui.incAge = Math.max(cur.serviceEnd, 67);
   const r = cur.at(ui.incAge);
   const modeTxt = state.realView ? 'Kaufkraft 2026' : 'Nominal';
-  const pct = r.goal > 0 ? (r.gap / r.goal) * 100 : 0;
-  document.getElementById('heroLabel').textContent = `Haushalts-Netto nach PKV · Alter ${r.age} (${modeTxt})`;
-  document.getElementById('heroValue').textContent = fmtEur(r.netAfterPkv) + ' / M.';
   const dEl = document.getElementById('heroDelta');
-  if (cur.needMode && r.age >= cur.serviceEnd && r.gap >= -1){
-    dEl.className = 'hero-delta pos';
-    dEl.textContent = r.savedSurplus > 1
-      ? `✓ Bedarf gedeckt · +${fmtEur(r.savedSurplus)}/M. weitergespart`
-      : `✓ Bedarf exakt gedeckt (${fmtEur(r.goal)})`;
+
+  if (r.inActive){
+    document.getElementById('heroLabel').textContent = `Einzahlphase · Haushalts-Einnahmen · Alter ${r.age} (${modeTxt})`;
+    document.getElementById('heroValue').textContent = fmtEur(r.actIn) + ' / M.';
+    dEl.className = 'hero-delta ' + (r.budgetGap >= -1 ? 'pos' : 'neg');
+    dEl.textContent = r.budgetGap >= -1
+      ? `▲ Depot-Sparrate: ${fmtEur(r.depotSave)}/M. · Sparquote ${fmtPct(r.saveRatePct)}`
+      : `▼ Budget-Lücke: ${fmtEur(r.budgetGap)}/M. (Ausgaben zu hoch)`;
+    document.getElementById('heroSub').textContent =
+      `Ausgaben + Raten + PKV + AVD: ${fmtEur(r.actOut)} · Vermögen mit ${r.age}: ${fmtEur(r.totalWealth)}`;
+    document.getElementById('incTitle').textContent = 'Einzahlphase · Cashflow';
+    document.getElementById('incSub').textContent = 'Lohn A + Lohn B + Kindergeld vs. Ausgaben-Linie (inkl. Raten, PKV, AVD)';
+    document.getElementById('incomeScrubInfo').innerHTML =
+      `<span class="age-chip">Alter ${r.age}</span>` +
+      `<span>A: <strong>${fmtEur(r.aActNet)}</strong></span>` +
+      `<span>B: <strong>${fmtEur(r.bActNet)}</strong></span>` +
+      (r.kgNet > 0 ? `<span>KG (${r.kids}): <strong>${fmtEur(r.kgNet)}</strong></span>` : '') +
+      `<span class="bad">Ausg.: <strong>−${fmtEur(r.actOut)}</strong></span>` +
+      `<span class="ok">Sparr.: <strong>${fmtEur(r.depotSave)}</strong> (${fmtPct(r.saveRatePct)})</span>`;
   } else {
-    dEl.className = 'hero-delta ' + (r.gap >= -1 ? 'pos' : 'neg');
-    dEl.textContent = `${r.gap >= 0 ? '▲ +' : '▼ '}${fmtEur(r.gap)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')} %) vs. Ziel ${fmtEur(r.goal)}`;
+    const pct = r.goal > 0 ? (r.gap / r.goal) * 100 : 0;
+    document.getElementById('heroLabel').textContent = `Auszahlphase · Netto nach PKV · Alter ${r.age} (${modeTxt})`;
+    document.getElementById('heroValue').textContent = fmtEur(r.netAfterPkv) + ' / M.';
+    if (cur.needMode && r.gap >= -1){
+      dEl.className = 'hero-delta pos';
+      dEl.textContent = r.savedSurplus > 1
+        ? `✓ Bedarf gedeckt · +${fmtEur(r.savedSurplus)}/M. weitergespart`
+        : `✓ Bedarf exakt gedeckt (${fmtEur(r.goal)})`;
+    } else {
+      dEl.className = 'hero-delta ' + (r.gap >= -1 ? 'pos' : 'neg');
+      dEl.textContent = `${r.gap >= 0 ? '▲ +' : '▼ '}${fmtEur(r.gap)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')} %) vs. Ziel ${fmtEur(r.goal)}`;
+    }
+    document.getElementById('heroSub').textContent =
+      `Gesamtvermögen mit ${r.age}: ${fmtEur(r.totalWealth)} (Depot ${fmtEur(r.depot)} · AVD ${fmtEur(r.avdBal)})`;
+    document.getElementById('incTitle').textContent = ui.incRange === 'all' ? 'Gesamtverlauf (Heute–100)' : 'Einkommensverlauf';
+    document.getElementById('incSub').textContent = cur.needMode
+      ? 'Bedarfs-Wasserfall: 1. Rente/Pension → 2. AVD → 3. Dividenden → 4. Entsparen'
+      : 'Voll-Entnahme: alle Bausteine inkl. Plan-Entsparen';
+    document.getElementById('incomeScrubInfo').innerHTML =
+      `<span class="age-chip">Alter ${r.age}</span>` +
+      `<span>A: <strong>${fmtEur(r.aNet)}</strong></span>` +
+      (r.bNet > 0 ? `<span>B: <strong>${fmtEur(r.bNet)}</strong></span>` : '') +
+      (r.avdNet > 0 ? `<span>AVD: <strong>${fmtEur(r.avdNet)}</strong></span>` : '') +
+      `<span>Div: <strong>${fmtEur(r.divNet)}</strong></span>` +
+      (r.sellNet > 0 ? `<span class="ok">Entsp.: <strong>${fmtEur(r.sellNet)}</strong></span>` : '') +
+      `<span class="bad">PKV: <strong>−${fmtEur(r.pkv)}</strong></span>` +
+      (r.savedSurplus > 1 ? `<span class="ok">Gespart: <strong>+${fmtEur(r.savedSurplus)}</strong></span>` : '');
   }
-  document.getElementById('heroSub').textContent =
-    `Gesamtvermögen mit ${r.age}: ${fmtEur(r.totalWealth)} (Depot ${fmtEur(r.depot)} · AVD ${fmtEur(r.avdBal)})`;
-
-  document.getElementById('incSub').textContent = cur.needMode
-    ? 'Bedarfs-Wasserfall: 1. Rente/Pension → 2. AVD → 3. Dividenden → 4. Entsparen (Rest bleibt im Depot)'
-    : 'Voll-Entnahme: alle Bausteine inkl. Plan-Entsparen · Finger/Maus ziehen für Live-Details';
-
-  document.getElementById('incomeScrubInfo').innerHTML =
-    `<span class="age-chip">Alter ${r.age}</span>` +
-    `<span>A: <strong>${fmtEur(r.aNet)}</strong></span>` +
-    (r.bNet > 0 ? `<span>B: <strong>${fmtEur(r.bNet)}</strong></span>` : '') +
-    (r.avdNet > 0 ? `<span>AVD: <strong>${fmtEur(r.avdNet)}</strong></span>` : '') +
-    `<span>Div: <strong>${fmtEur(r.divNet)}</strong></span>` +
-    (r.sellNet > 0 ? `<span class="ok">Entsp.: <strong>${fmtEur(r.sellNet)}</strong></span>` : '') +
-    `<span class="bad">PKV: <strong>−${fmtEur(r.pkv)}</strong></span>` +
-    (r.savedSurplus > 1 ? `<span class="ok">Gespart: <strong>+${fmtEur(r.savedSurplus)}</strong></span>` : '');
 
   IncomeChart.render(document.getElementById('mainChart'), cur.rows, ui.incRange, ui.incAge, (age) => {
     ui.incAge = age;
@@ -779,7 +801,11 @@ function renderAnalytics(resA, resB, resC, cur){
 
   document.getElementById('donutAgeBadge').textContent = `Alter ${ui.donutAge}`;
   const dr = cur.at(ui.donutAge);
-  const dItems = [
+  const dItems = dr.inActive ? [
+    { label: 'Lohn Person A', val: dr.aActNet, col: '#ffffff' },
+    { label: 'Lohn Person B', val: dr.bActNet, col: '#5e9eff' },
+    { label: 'Kindergeld', val: dr.kgNet, col: '#ffb800' }
+  ] : [
     { label: 'Person A', val: dr.aNet, col: '#ffffff' },
     { label: 'Person B', val: dr.bNet, col: '#5e9eff' },
     { label: 'AVD netto', val: dr.avdNet, col: '#b185ff' },
@@ -787,13 +813,19 @@ function renderAnalytics(resA, resB, resC, cur){
     { label: 'Depot-Entsparen', val: dr.sellNet, col: '#00d68f' }
   ];
   const dTot = dItems.reduce((a, x) => a + Math.max(0, x.val), 0);
-  drawDonutChart(document.getElementById('donutChart'), dItems, fmtEur(dr.netAfterPkv), 'Rest-Netto');
+  drawDonutChart(
+    document.getElementById('donutChart'),
+    dItems,
+    fmtEur(dr.inActive ? dr.actIn : dr.netAfterPkv),
+    dr.inActive ? 'Haushalts-Netto' : 'Rest-Netto'
+  );
   document.getElementById('donutList').innerHTML = dItems.map((it) => {
     const p = dTot > 0 ? (it.val / dTot) * 100 : 0;
     return `<div class="donut-item"><span class="di-l"><i style="background:${it.col}"></i>${it.label}</span><span><strong>${fmtEur(it.val)}</strong> <span class="sub">(${p.toFixed(0)} %)</span></span></div>`;
-  }).join('') +
-    `<div class="donut-item"><span class="di-l"><i style="background:#ff4d5a"></i>PKV / Pflege</span><span class="bad"><strong>−${fmtEur(dr.pkv)}</strong></span></div>` +
-    (dr.savedSurplus > 1 ? `<div class="donut-item"><span class="di-l"><i style="background:#00d68f"></i>Überschuss gespart</span><span class="ok"><strong>+${fmtEur(dr.savedSurplus)}</strong></span></div>` : '');
+  }).join('') + (dr.inActive
+    ? `<div class="donut-item"><span class="di-l"><i style="background:#ff4d5a"></i>Ausgaben + Raten</span><span class="bad"><strong>−${fmtEur(dr.actOut)}</strong></span></div><div class="donut-item"><span class="di-l"><i style="background:#00d68f"></i>Depot-Sparrate</span><span class="ok"><strong>+${fmtEur(dr.depotSave)}</strong></span></div>`
+    : `<div class="donut-item"><span class="di-l"><i style="background:#ff4d5a"></i>PKV / Pflege</span><span class="bad"><strong>−${fmtEur(dr.pkv)}</strong></span></div>` +
+      (dr.savedSurplus > 1 ? `<div class="donut-item"><span class="di-l"><i style="background:#00d68f"></i>Überschuss gespart</span><span class="ok"><strong>+${fmtEur(dr.savedSurplus)}</strong></span></div>` : ''));
 
   const snap = cur.snapAtDrawStart || cur.snapAtDivStart || cur.snapAt67;
   if (snap){
@@ -889,11 +921,10 @@ function render(){
   renderHeroAndIncome(cur);
   renderWealthBlock(cur);
 
-  const rExit = cur.at(cur.serviceEnd), r67 = cur.at(67), r86 = cur.at(86);
-  const exitLabel = (cur.pathId === 'A') ? `Ruhestand ab ${cur.serviceEnd}` : `Brücke ab ${cur.serviceEnd}`;
+  const rNow = cur.at(Math.floor(state.currentAge)), r67 = cur.at(67), r86 = cur.at(86);
   document.getElementById('topKpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Sparrate heute (${rNow.age})</div><div class="val ok">${fmtEur(rNow.depotSave)}</div><div class="det">Sparquote ${fmtPct(rNow.saveRatePct)}</div></div>
     <div class="kpi"><div class="lbl">Netto mit 67</div><div class="val ${r67.gap >= -1 ? 'ok' : 'bad'}">${fmtEur(r67.netAfterPkv)}</div><div class="det">${cur.needMode && r67.savedSurplus > 1 ? '+' + fmtEur(r67.savedSurplus) + ' gespart' : (r67.gap >= 0 ? '+' : '') + fmtEur(r67.gap) + ' vs. Ziel'}</div></div>
-    <div class="kpi"><div class="lbl">${exitLabel}</div><div class="val ${rExit.gap >= -1 ? 'ok' : 'hi'}">${fmtEur(rExit.netAfterPkv)}</div><div class="det">Depot: ${fmtCompact(rExit.depot)}</div></div>
     <div class="kpi"><div class="lbl">Nach AVD (86)</div><div class="val ${r86.gap >= -1 ? 'ok' : 'bad'}">${fmtEur(r86.netAfterPkv)}</div><div class="det">Entsp.: ${fmtEur(r86.sellNet)}/M.</div></div>
   `;
 
@@ -950,9 +981,8 @@ function render(){
       return `<tr><td>${a}</td><td>${fmtEur(r.aNet + r.bNet)}</td><td>${fmtEur(r.avdNet)}</td><td>${fmtEur(r.divNet)}</td><td class="ok">${fmtEur(r.sellNet)}</td><td class="bad">−${fmtEur(r.pkv)}</td><td><strong>${fmtEur(r.netAfterPkv)}</strong></td>${colLast}</tr>`;
     }).join('') + '</tbody>';
 
-  const nowRow = cur.at(Math.floor(state.currentAge));
   document.getElementById('accumSummary').innerHTML =
-    `<strong>Heute (Alter ${nowRow.age}):</strong> Einnahmen ${fmtEur(nowRow.actIn)} (A ${fmtEur(nowRow.aActNet)} · B ${fmtEur(nowRow.bActNet)} · KG ${fmtEur(nowRow.kgNet)}) − Ausgaben ${fmtEur(nowRow.actOut)} = <strong>Depot-Sparrate ${fmtEur(nowRow.depotSave)}/M.</strong> (Sparquote ${fmtPct(nowRow.saveRatePct)}).`;
+    `<strong>Heute (Alter ${rNow.age}):</strong> Einnahmen ${fmtEur(rNow.actIn)} (A ${fmtEur(rNow.aActNet)} · B ${fmtEur(rNow.bActNet)} · KG ${fmtEur(rNow.kgNet)}) − Ausgaben ${fmtEur(rNow.actOut)} = <strong>Depot-Sparrate ${fmtEur(rNow.depotSave)}/M.</strong> (Sparquote ${fmtPct(rNow.saveRatePct)}).`;
 
   document.getElementById('modeExplain').innerHTML = cur.needMode
     ? '<strong>Nur Bedarf aktiv:</strong> Reihenfolge zur Bedarfsdeckung: <strong>1. Pension/Rente → 2. AVD → 3. Dividenden → 4. Depot-Entsparen</strong>. Alles darüber bleibt im Depot und wird automatisch weitergespart.'
@@ -1066,6 +1096,8 @@ function bindInputs(){
     b.onclick = () => {
       document.querySelectorAll('#incRangePills button').forEach((x) => x.classList.remove('active'));
       b.classList.add('active'); ui.incRange = b.dataset.range;
+      if (ui.incRange === 'active') ui.incAge = Math.floor(state.currentAge);
+      else if (ui.incRange === 'retire') ui.incAge = 67;
       if (cachedSim) renderHeroAndIncome(cachedSim.cur);
     };
   });

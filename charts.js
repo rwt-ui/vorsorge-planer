@@ -31,27 +31,34 @@ function attachScrubber(canvas, padL, padR, getCount, onIndex){
   window.addEventListener('pointerup', () => { dragging = false; });
 }
 
-// 1. INCOME STACKED BAR CHART + GOAL LINE + LIVE SCRUBBER
+// 1. INCOME STACKED BAR CHART (Supports Einzahlphase, Auszahlphase & Gesamt)
 const IncomeChart = {
   rows: [],
   activeIdx: -1,
   onSelect: null,
-  render(canvas, rows, rangeStr, activeAge, onSelect){
+  render(canvas, rows, mode, activeAge, onSelect){
     this.onSelect = onSelect;
-    const [minA, maxA] = rangeStr.split('-').map(Number);
-    const sub = rows.filter((r) => r.age >= minA && r.age <= maxA);
+    let sub = rows;
+    if (mode === 'active') sub = rows.filter((r) => r.inActive);
+    else if (mode === 'retire') sub = rows.filter((r) => !r.inActive);
+    if (!sub.length) sub = rows;
     this.rows = sub;
+
     let idx = sub.findIndex((r) => r.age === activeAge);
-    if (idx < 0) idx = Math.min(sub.length - 1, Math.max(0, sub.findIndex((r) => r.age >= 67)));
-    if (idx < 0) idx = 0;
+    if (idx < 0){
+      idx = (mode === 'active') ? 0 : Math.max(0, sub.findIndex((r) => r.age >= 67));
+      if (idx < 0) idx = 0;
+    }
     this.activeIdx = idx;
 
     const { ctx, W, H } = setupCanvas(canvas, 250);
     const padL = 48, padR = 12, padT = 14, padB = 26;
     const cw = W - padL - padR, ch = H - padT - padB;
-    const maxVal = Math.max(2000, ...sub.map((r) => Math.max(r.totalBeforePkv, r.goal + r.pkv))) * 1.12;
+    const maxVal = Math.max(2000, ...sub.map((r) => {
+      if (r.inActive) return Math.max(r.actIn, r.actOut);
+      return Math.max(r.totalBeforePkv, r.goal + r.pkv);
+    })) * 1.12;
 
-    // Subtle grid
     ctx.strokeStyle = 'rgba(255,255,255,0.06)';
     ctx.fillStyle = '#8e8e93';
     ctx.font = '11px -apple-system,sans-serif';
@@ -71,7 +78,10 @@ const IncomeChart = {
       const isAct = i === this.activeIdx;
       ctx.globalAlpha = isAct ? 1.0 : 0.72;
       let yCur = padT + ch;
-      [[r.aNet, '#ffffff'], [r.bNet, '#5e9eff'], [r.divNet, '#ffb800'], [r.sellNet, '#00d68f'], [r.avdNet, '#b185ff']].forEach(([val, col]) => {
+      const segs = r.inActive
+        ? [[r.aActNet, '#ffffff'], [r.bActNet, '#5e9eff'], [r.kgNet, '#ffb800']]
+        : [[r.aNet, '#ffffff'], [r.bNet, '#5e9eff'], [r.divNet, '#ffb800'], [r.sellNet, '#00d68f'], [r.avdNet, '#b185ff']];
+      segs.forEach(([val, col]) => {
         if (val <= 0) return;
         const h = (val / maxVal) * ch;
         ctx.fillStyle = col;
@@ -79,25 +89,26 @@ const IncomeChart = {
         yCur -= h;
       });
       ctx.globalAlpha = 1;
-      if (r.age % 5 === 0 || sub.length <= 22 && r.age % 2 === 0){
+      const showLbl = (sub.length <= 26 && r.age % 2 === 0) || r.age % 5 === 0;
+      if (showLbl){
         ctx.fillStyle = isAct ? '#ffffff' : '#8e8e93';
         ctx.textAlign = 'center';
         ctx.fillText(String(r.age), x + barW / 2, H - 7);
       }
     });
 
-    // Goal + PKV line
+    // Red line: Expenses (inActive) / Goal + PKV (retire)
     ctx.strokeStyle = '#ff4d5a';
     ctx.lineWidth = 2;
     ctx.beginPath();
     sub.forEach((r, i) => {
       const x = padL + (i + 0.5) * stepW;
-      const y = padT + ch - ((r.goal + r.pkv) / maxVal) * ch;
+      const lineVal = r.inActive ? r.actOut : (r.goal + r.pkv);
+      const y = padT + ch - (lineVal / maxVal) * ch;
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.stroke();
 
-    // Active crosshair
     if (sub[this.activeIdx]){
       const cx = padL + (this.activeIdx + 0.5) * stepW;
       ctx.strokeStyle = 'rgba(255,255,255,0.45)';
@@ -115,7 +126,7 @@ const IncomeChart = {
   }
 };
 
-// 2. WEALTH CHART (Trade Republic Smooth Glowing Area OR Stacked Bar)
+// 2. WEALTH CHART
 const WealthChart = {
   rows: [],
   activeIdx: -1,
@@ -160,7 +171,6 @@ const WealthChart = {
         ctx.globalAlpha = 1;
       });
     } else {
-      // Smooth TR Area Curve for Total Wealth + Depot + AVD lines
       const pts = rows.map((r, i) => ({
         x: padL + (i + 0.5) * stepW,
         yTot: padT + ch - (r.totalWealth / maxVal) * ch,
@@ -178,28 +188,24 @@ const WealthChart = {
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Depot dashed line
       ctx.strokeStyle = '#ffb800';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.yDep) : ctx.lineTo(p.x, p.yDep));
       ctx.stroke();
 
-      // AVD line
       ctx.strokeStyle = '#b185ff';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.yAvd) : ctx.lineTo(p.x, p.yAvd));
       ctx.stroke();
 
-      // Total wealth bold TR green line
       ctx.strokeStyle = '#00d68f';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.yTot) : ctx.lineTo(p.x, p.yTot));
       ctx.stroke();
 
-      // Active dot
       const ap = pts[this.activeIdx];
       if (ap){
         ctx.fillStyle = '#00d68f';
@@ -208,7 +214,6 @@ const WealthChart = {
       }
     }
 
-    // X labels
     rows.forEach((r, i) => {
       if (r.age % 10 === 0 || (rows.length < 45 && r.age % 5 === 0)){
         ctx.fillStyle = i === this.activeIdx ? '#ffffff' : '#8e8e93';
@@ -217,7 +222,6 @@ const WealthChart = {
       }
     });
 
-    // Crosshair
     if (rows[this.activeIdx]){
       const cx = padL + (this.activeIdx + 0.5) * stepW;
       ctx.strokeStyle = 'rgba(255,255,255,0.4)';
@@ -235,7 +239,7 @@ const WealthChart = {
   }
 };
 
-// 3. MULTI-LINE COMPARISON CHART (WEG A vs B vs C)
+// 3. MULTI-LINE COMPARISON CHART
 const CompareChart = {
   ages: [],
   activeIdx: -1,
@@ -330,7 +334,7 @@ const CompareChart = {
   }
 };
 
-// 4. INTERACTIVE DONUT CHART (INCOME COMPOSITION)
+// 4. DONUT CHART
 function drawDonutChart(canvas, items, centerTitle, centerSub){
   const { ctx, W, H } = setupCanvas(canvas, 200);
   const cx = W / 2, cy = H / 2, rOut = Math.min(W, H) * 0.44, rIn = rOut * 0.66;
@@ -364,7 +368,7 @@ function drawDonutChart(canvas, items, centerTitle, centerSub){
   ctx.fillText(centerSub, cx, cy + 20);
 }
 
-// 5. HORIZONTAL BAR CHART (DEPOT GROWTH DECOMPOSITION)
+// 5. DECOMPOSITION CHART
 function drawDecompChart(canvas, parts){
   const { ctx, W, H } = setupCanvas(canvas, 210);
   const padL = 126, padR = 72, padT = 10, padB = 10;

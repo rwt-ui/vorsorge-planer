@@ -1,5 +1,5 @@
-const CACHE_NAME = 'vorsorge-planer-v7';
-const ASSETS = ['./', './index.html', './styles.css', './charts.js', './app.js', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'vorsorge-planer-v7b';
+const ASSETS = ['./', './index.html', './styles.css?v=7b', './charts.js?v=7b', './app.js?v=7b', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
@@ -17,7 +17,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-store' })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {});
