@@ -73,7 +73,7 @@ const IncomeChart = {
     const cw = W - padL - padR, ch = H - padT - padB;
     const maxVal = Math.max(2000, ...sub.map((r) => {
       if (r.inActive) return Math.max(r.actIn, r.actOut + r.depotSave);
-      return Math.max(r.totalBeforePkv, r.goal + r.pkv);
+      return Math.max(r.totalBeforePkv + (r.surplusFixed || 0), r.goal + r.pkv);
     })) * 1.12;
 
     ctx.strokeStyle = 'rgba(255,255,255,0.06)';
@@ -95,9 +95,23 @@ const IncomeChart = {
       const isAct = i === this.activeIdx;
       ctx.globalAlpha = isAct ? 1.0 : 0.72;
       let yCur = padT + ch;
-      const segs = r.inActive
-        ? [[r.aActNet, '#ffffff'], [r.bActNet, '#5e9eff'], [r.kgNet, '#ffb800']]
-        : [[r.aNet, '#ffffff'], [r.bNet, '#5e9eff'], [r.divNet, '#ffb800'], [r.sellNet, '#00d68f'], [r.avdNet, '#b185ff']];
+      let segs;
+      if (r.inActive){
+        segs = [[r.aActNet, '#ffffff'], [r.bActNet, '#5e9eff'], [r.kgNet, '#ffb800']];
+      } else if ((r.surplusFixed || 0) > 0.5){
+        const needCap = r.goal + r.pkv;
+        const aUsed = Math.min(r.aNet, needCap);
+        const bUsed = Math.min(r.bNet, Math.max(0, needCap - aUsed));
+        const avdUsed = Math.min(r.avdNet, Math.max(0, needCap - aUsed - bUsed));
+        segs = [
+          [aUsed, '#ffffff'],
+          [bUsed, '#5e9eff'],
+          [avdUsed, '#b185ff'],
+          [r.surplusFixed, '#00d68f']
+        ];
+      } else {
+        segs = [[r.aNet, '#ffffff'], [r.bNet, '#5e9eff'], [r.divNet, '#ffb800'], [r.sellNet, '#00d68f'], [r.avdNet, '#b185ff']];
+      }
       segs.forEach(([val, col]) => {
         if (val <= 0) return;
         const h = (val / maxVal) * ch;
@@ -114,7 +128,6 @@ const IncomeChart = {
       }
     });
 
-    // Vertical milestone markers (e.g., Arbeitsende, AVD-Ende)
     if (Array.isArray(markers)){
       markers.forEach((m) => {
         const mi = sub.findIndex((r) => r.age === m.age);
@@ -124,7 +137,6 @@ const IncomeChart = {
       });
     }
 
-    // Green dashed line in active phase: Expenses + Depot Savings Rate (shows free buffer above)
     if (sub.some((r) => r.inActive)){
       ctx.save();
       ctx.strokeStyle = '#00d68f';
@@ -142,7 +154,6 @@ const IncomeChart = {
       ctx.restore();
     }
 
-    // Red line: Expenses (inActive) / Goal + PKV (retire)
     ctx.strokeStyle = '#ff4d5a';
     ctx.lineWidth = 2;
     ctx.beginPath();
