@@ -1,5 +1,5 @@
-const CACHE_NAME = 'vorsorge-planer-v7c';
-const ASSETS = ['./', './index.html', './styles.css?v=7c', './charts.js?v=7c', './app.js?v=7c', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'vorsorge-planer-v7d';
+const ASSETS = ['./', './index.html', './styles.css?v=7d', './charts.js?v=7d', './app.js?v=7d', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
