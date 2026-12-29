@@ -13,6 +13,20 @@ const DEFAULTS = {
   bwYears: 8.0,
   anwYears: 3.0,
   beamterPastYears: 4.0,
+  saveMode: 'auto',
+  autoSaveShare: 100,
+  aNet100Kids: 3900,
+  aNet100NoKids: 3600,
+  aNet75Kids: 3050,
+  aNet75NoKids: 2850,
+  aNet50Kids: 2150,
+  aNet50NoKids: 2050,
+  bNetFull: 2800,
+  bIncDyn: 1.5,
+  kindergeldAmt: 259,
+  pkvActive: 200,
+  livingMonthly: 3200,
+  fixedExpenses: [],
   p1End: 50, p1Pct: 100, p1Save: 1200,
   p2End: 60, p2Pct: 75,  p2Save: 600,
   p3Pct: 50, p3Save: 300,
@@ -105,6 +119,55 @@ function saveRateAt(s, age){
   if (age < s.p2End) return Number(s.p2Save) || 0;
   return Number(s.p3Save) || 0;
 }
+function interpAnchor(q, v50, v75, v100){
+  if (q <= 0) return 0;
+  if (q <= 0.5) return v50 * (q / 0.5);
+  if (q <= 0.75) return v50 + (v75 - v50) * ((q - 0.5) / 0.25);
+  return v75 + (v100 - v75) * Math.min(1, (q - 0.75) / 0.25);
+}
+function activeCashflowAt(s, age, serviceEnd){
+  const curAge = Number(s.currentAge);
+  const yrs = Math.max(0, age - curAge);
+  const inf = s.inflation / 100;
+  const deflator = Math.pow(1 + inf, yrs);
+  const kids = (yrs < Number(s.child1Yrs) ? 1 : 0) + (yrs < Number(s.child2Yrs) ? 1 : 0);
+
+  let aActNet = 0;
+  if (age < serviceEnd){
+    const qA = workPctAt(s, age);
+    const n2 = interpAnchor(qA, Number(s.aNet50Kids) || 0, Number(s.aNet75Kids) || 0, Number(s.aNet100Kids) || 0);
+    const n0 = interpAnchor(qA, Number(s.aNet50NoKids) || 0, Number(s.aNet75NoKids) || 0, Number(s.aNet100NoKids) || 0);
+    const baseNet = n0 + (n2 - n0) * (kids / 2);
+    aActNet = baseNet * Math.pow(1 + s.pensionDyn / 100, yrs);
+  }
+
+  let bActNet = 0;
+  if (age < Number(s.bRetireAge)){
+    const qB = (age < Number(s.bRedAge) ? Number(s.bPctBefore) : Number(s.bPctAfter)) / 100;
+    const effQB = qB <= 0 ? 0 : Math.pow(qB, 0.88);
+    bActNet = (Number(s.bNetFull) || 0) * effQB * Math.pow(1 + (Number(s.bIncDyn) || 0) / 100, yrs);
+  }
+
+  const kgNet = kids * (Number(s.kindergeldAmt) || 0);
+  const living = (Number(s.livingMonthly) || 0) * deflator;
+  const pkvAct = (age < serviceEnd) ? (Number(s.pkvActive) || 0) * Math.pow(1 + s.pkvDyn / 100, yrs) : 0;
+  const rates = (Array.isArray(s.fixedExpenses) ? s.fixedExpenses : [])
+    .reduce((sum, r) => sum + ((age < Number(r.endAge)) ? (Number(r.amount) || 0) : 0), 0);
+  const avdSave = (age < Number(s.avdStart)) ? ((Number(s.avdA) || 0) + (Number(s.avdB) || 0)) : 0;
+
+  const totalIn = aActNet + bActNet + kgNet;
+  const totalOut = living + pkvAct + rates + avdSave;
+  const freeCash = totalIn - totalOut;
+  const depotSave = (age < serviceEnd)
+    ? (s.saveMode === 'auto'
+        ? Math.max(0, freeCash * ((Number(s.autoSaveShare) || 100) / 100))
+        : saveRateAt(s, age))
+    : 0;
+  const budgetGap = freeCash - depotSave;
+  const saveRatePct = totalIn > 0 ? ((depotSave + avdSave) / totalIn) * 100 : 0;
+  return { kids, aActNet, bActNet, kgNet, totalIn, living, pkvAct, rates, avdSave, totalOut, freeCash, depotSave, budgetGap, saveRatePct };
+}
+
 function avdSubsidy(annualEigen, childCount){
   const base = Math.min(360, annualEigen) * 0.50 + Math.max(0, Math.min(1800, annualEigen) - 360) * 0.25;
   const kids = annualEigen >= 300 ? childCount * 300 : 0;
@@ -165,7 +228,6 @@ function simulatePath(s, pathId){
   const serviceEnd = (pathId === 'A') ? Number(s.retireAgeA) : Number(s.exitAge);
   const benefitStartA = (pathId === 'A') ? Number(s.retireAgeA) : Math.max(serviceEnd, Number(s.benefitStartBC));
 
-  // 1. Person A service years
   let weightedYears = Number(s.baseServiceYears) + (Number(s.missionBonus) ? 0.50137 : 0);
   const steps = Math.max(0, Math.round((serviceEnd - curAge) * 12));
   for (let i = 0; i < steps; i++) weightedYears += workPctAt(s, curAge + (i + 0.5) / 12) / 12;
@@ -191,7 +253,6 @@ function simulatePath(s, pathId){
   let grvEpA = bwYears * lv.bw * sazMult + (Number(s.anwYears) || 0) * lv.anw + (Number(s.beamterPastYears) || 0) * lv.past;
   for (let i = 0; i < steps; i++) grvEpA += (lv.fut * workPctAt(s, curAge + (i + 0.5) / 12)) / 12;
 
-  // 2. AVD accumulation & drawdown
   const avdStart = Number(s.avdStart);
   const avdEnd = Math.max(avdStart + 1, Number(s.avdEnd));
   const startAgeInt = Math.floor(curAge);
@@ -230,7 +291,6 @@ function simulatePath(s, pathId){
     avdBalByAge[age] = avdDraw;
   }
 
-  // 3. Person B
   const bMissing = (s.bGrvNow === '' || s.bGrvNow === null) && (s.bVblNow === '' || s.bVblNow === null);
   const bRet = Number(s.bRetireAge);
   const bRedAge = Number(s.bRedAge);
@@ -247,7 +307,6 @@ function simulatePath(s, pathId){
   }
   const bEarlyPenalty = Math.min(0.144, Math.max(0, (67 - bRet) * 12 * 0.003));
 
-  // Helper: fixed monthly incomes & PKV & goal at any age (nominal)
   function fixedFlowsAt(age){
     const yrsFromNow = Math.max(0, age - curAge);
     const deflator = Math.pow(1 + inf, yrsFromNow);
@@ -283,7 +342,6 @@ function simulatePath(s, pathId){
     return { yrsFromNow, deflator, aGrossNom, aNetNom, bGrossNom, bNetNom, avdGrossNom, avdNetNom, pkvNom, drvSubNom, goalNom };
   }
 
-  // 4. Depot + Waterfall / Full Drawdown
   const startDepot = Number(s.depotValue) || 0;
   let depot = startDepot;
   let costBasis = Number(s.depotPaidIn) || 0;
@@ -308,10 +366,12 @@ function simulatePath(s, pathId){
   let depotSellGrossMon = 0, drawInitialized = false, drawStartDepotNom = 0, drawStartSellNetMonNom = 0;
   const rows = [];
   let snapAtDivStart = null, snapAt67 = null, snapAtDrawStart = null;
+  let accumDeficitYears = 0;
 
   function advanceDepotAccum(yearsFrac, ageMid, isWithdrawingDiv, isSaving){
     if (yearsFrac <= 0) return;
-    const monthlySave = isSaving ? saveRateAt(s, ageMid) : 0;
+    const cf = activeCashflowAt(s, ageMid, serviceEnd);
+    const monthlySave = isSaving ? cf.depotSave : 0;
     const extDep = monthlySave * 12 * yearsFrac;
     const avgCap = depot + extDep * 0.5;
     const pGain = avgCap * (Math.pow(1 + priceRet, yearsFrac) - 1);
@@ -329,7 +389,6 @@ function simulatePath(s, pathId){
     }
   }
 
-  // Waterfall step for Need-Mode (Order: 1. Pension/Rente A+B -> 2. AVD -> 3. Dividenden -> 4. Depot-Entsparen)
   function evalNeedYear(ageForFlows, depotVal, cbVal, dt){
     const fl = fixedFlowsAt(ageForFlows);
     const needYr = (fl.goalNom + fl.pkvNom) * 12 * dt;
@@ -369,7 +428,6 @@ function simulatePath(s, pathId){
         if (prevAge < serviceEnd){
           advanceDepotAccum(dt, mid, false, true);
         } else {
-          // Price growth first, then apply exact waterfall cashflows for [prevAge, age]
           const pGain = depot * (Math.pow(1 + priceRet, dt) - 1);
           depot += pGain;
           cumPriceGain += pGain;
@@ -392,7 +450,6 @@ function simulatePath(s, pathId){
           }
         }
       } else {
-        // FULL MODE (classic plan drawdown to target residual)
         const inDrawStep = drawEnabled && prevAge >= drawStart && prevAge < drawEnd;
         if (inDrawStep){
           const months = Math.max(1, Math.round(dt * 12));
@@ -428,8 +485,10 @@ function simulatePath(s, pathId){
     }
 
     const fl = fixedFlowsAt(age);
-    let divNetMonNom = 0, sellNetMonNom = 0, savedSurplusMonNom = 0, divTaxYr = 0, sellTaxYr = 0;
+    const cf = activeCashflowAt(s, age, serviceEnd);
+    if (age < serviceEnd && cf.budgetGap < -1) accumDeficitYears++;
 
+    let divNetMonNom = 0, sellNetMonNom = 0, savedSurplusMonNom = 0, divTaxYr = 0, sellTaxYr = 0;
     if (needMode){
       if (age >= serviceEnd){
         const wf = evalNeedYear(age, depot, costBasis, 1);
@@ -474,6 +533,21 @@ function simulatePath(s, pathId){
 
     rows.push({
       age,
+      inActive: age < serviceEnd,
+      kids: cf.kids,
+      aActNet: cf.aActNet * scale,
+      bActNet: cf.bActNet * scale,
+      kgNet: cf.kgNet * scale,
+      actIn: cf.totalIn * scale,
+      living: cf.living * scale,
+      pkvAct: cf.pkvAct * scale,
+      rates: cf.rates * scale,
+      avdSave: cf.avdSave * scale,
+      actOut: cf.totalOut * scale,
+      freeCash: cf.freeCash * scale,
+      depotSave: cf.depotSave * scale,
+      budgetGap: cf.budgetGap * scale,
+      saveRatePct: cf.saveRatePct,
       aNet: fl.aNetNom * scale,
       bNet: fl.bNetNom * scale,
       divNet: divNetMonNom * scale,
@@ -500,7 +574,7 @@ function simulatePath(s, pathId){
   const endDeflator = Math.pow(1 + inf, Math.max(0, drawEnd - curAge));
   const startDeflator = Math.pow(1 + inf, Math.max(0, drawStart - curAge));
   return {
-    pathId, needMode, serviceEnd, benefitStartA,
+    pathId, needMode, serviceEnd, benefitStartA, accumDeficitYears,
     weightedYears, yearsRounded, rawRate, pensionBasisToday,
     penaltyA, grvEpA, avdCap, avdLumpAmt, avdMonthlyGross, totalSubsidies,
     bMissing, snapAtDivStart, snapAt67, snapAtDrawStart, cumSurplusSaved,
@@ -521,13 +595,14 @@ let state = loadState();
 function loadState(){
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULTS };
+    if (!raw) return { ...DEFAULTS, fixedExpenses: [] };
     const parsed = JSON.parse(raw);
     if (typeof parsed.goalGrowsWithInflation === 'boolean'){
       parsed.goalGrowsWithInflation = parsed.goalGrowsWithInflation ? 1 : 0;
     }
+    if (!Array.isArray(parsed.fixedExpenses)) parsed.fixedExpenses = [];
     return { ...DEFAULTS, ...parsed };
-  } catch { return { ...DEFAULTS }; }
+  } catch { return { ...DEFAULTS, fixedExpenses: [] }; }
 }
 function saveState(){
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
@@ -561,6 +636,8 @@ function wealthPhaseLabel(s, cur, age){
 
 function updateRangeLabels(){
   const map = {
+    autoSaveShare: (v) => v + ' %',
+    bIncDyn: (v) => Number(v).toFixed(1).replace('.', ',') + ' %',
     goalMonthly: (v) => fmtEur(Number(v)),
     inflation: (v) => Number(v).toFixed(1).replace('.', ',') + ' %',
     retireAgeA: (v) => v + ' J.', exitAge: (v) => v + ' J.',
@@ -583,6 +660,28 @@ function updateRangeLabels(){
   Object.entries(map).forEach(([k, fn]) => {
     const el = document.getElementById('v_' + k);
     if (el) el.textContent = fn(state[k]);
+  });
+}
+
+function renderRatesList(){
+  const box = document.getElementById('ratesList');
+  if (!box) return;
+  const list = Array.isArray(state.fixedExpenses) ? state.fixedExpenses : [];
+  if (!list.length){
+    box.innerHTML = '<div class="note" style="margin:4px 0">Keine befristeten Raten eingetragen.</div>';
+    return;
+  }
+  box.innerHTML = list.map((r, idx) => `
+    <div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+      <span><strong>${r.name}</strong> · ${fmtEur(r.amount)}/M. bis Alter ${r.endAge}</span>
+      <button class="btn dan" type="button" data-delrate="${idx}" style="padding:4px 9px;font-size:12px">✕</button>
+    </div>
+  `).join('');
+  box.querySelectorAll('[data-delrate]').forEach((b) => {
+    b.onclick = () => {
+      state.fixedExpenses.splice(Number(b.dataset.delrate), 1);
+      saveState(); renderRatesList(); render();
+    };
   });
 }
 
@@ -715,6 +814,11 @@ function renderAnalytics(resA, resB, resC, cur){
     `;
   }
 
+  const accRows = cur.rows.filter((r) => r.inActive);
+  document.getElementById('accumTbl').innerHTML =
+    '<thead><tr><th>Alter</th><th>Lohn A+B</th><th>KG</th><th>Ausg.+Raten</th><th>Depot-Sparr.</th><th>Quote</th><th>Puffer</th></tr></thead><tbody>' +
+    accRows.map((r) => `<tr><td>${r.age}</td><td>${fmtEur(r.aActNet + r.bActNet)}</td><td>${fmtEur(r.kgNet)}</td><td class="bad">−${fmtEur(r.actOut)}</td><td class="ok"><strong>${fmtEur(r.depotSave)}</strong></td><td>${fmtPct(r.saveRatePct)}</td><td class="${r.budgetGap >= -1 ? 'ok' : 'bad'}">${r.budgetGap >= 0 ? '+' : ''}${fmtEur(r.budgetGap)}</td></tr>`).join('') + '</tbody>';
+
   const scenarios = [
     { name: 'Pessimistisch (−1,5 % Rendite)', patch: { depotTotalRet: Math.max(2, state.depotTotalRet - 1.5), avdAccRet: Math.max(2, state.avdAccRet - 1.5) } },
     { name: 'Basisszenario (aktuell)', patch: {} },
@@ -771,6 +875,9 @@ function render(){
   document.querySelectorAll('#pathSeg button').forEach((b) => b.classList.toggle('active', b.dataset.path === state.path));
 
   let warns = '';
+  if (cur.accumDeficitYears > 0){
+    warns += `<div class="warn">Einzahlphase: In ${cur.accumDeficitYears} Jahren übersteigen Ausgaben + Sparrate das Haushalts-Netto (siehe Analyse → Einzahlphase).</div>`;
+  }
   if (cur.bMissing){
     warns += '<div class="warn">Person B: Noch keine GRV-/VBL-Startpunkte hinterlegt (Bausteine → 4. Person B).</div>';
   }
@@ -843,6 +950,10 @@ function render(){
       return `<tr><td>${a}</td><td>${fmtEur(r.aNet + r.bNet)}</td><td>${fmtEur(r.avdNet)}</td><td>${fmtEur(r.divNet)}</td><td class="ok">${fmtEur(r.sellNet)}</td><td class="bad">−${fmtEur(r.pkv)}</td><td><strong>${fmtEur(r.netAfterPkv)}</strong></td>${colLast}</tr>`;
     }).join('') + '</tbody>';
 
+  const nowRow = cur.at(Math.floor(state.currentAge));
+  document.getElementById('accumSummary').innerHTML =
+    `<strong>Heute (Alter ${nowRow.age}):</strong> Einnahmen ${fmtEur(nowRow.actIn)} (A ${fmtEur(nowRow.aActNet)} · B ${fmtEur(nowRow.bActNet)} · KG ${fmtEur(nowRow.kgNet)}) − Ausgaben ${fmtEur(nowRow.actOut)} = <strong>Depot-Sparrate ${fmtEur(nowRow.depotSave)}/M.</strong> (Sparquote ${fmtPct(nowRow.saveRatePct)}).`;
+
   document.getElementById('modeExplain').innerHTML = cur.needMode
     ? '<strong>Nur Bedarf aktiv:</strong> Reihenfolge zur Bedarfsdeckung: <strong>1. Pension/Rente → 2. AVD → 3. Dividenden → 4. Depot-Entsparen</strong>. Alles darüber bleibt im Depot und wird automatisch weitergespart.'
     : '<strong>Voll-Entnahme aktiv:</strong> Alle Dividenden und die berechnete Kapital-Entsparrate (bis zum Ziel-Restbetrag) werden komplett ausgezahlt.';
@@ -880,7 +991,7 @@ function render(){
     document.getElementById('depotBreakdown').innerHTML = `
       <div><span>Depot bis Alter ${snap.age} (nominal, Weg ${cur.pathId})</span><span></span></div>
       <div><span>Startwert heute</span><span>${fmtEur(snap.start)}</span></div>
-      <div><span>+ Sparraten (Phase 1–3)</span><span>+${fmtEur(snap.newDep)}</span></div>
+      <div><span>+ Sparraten (Einzahlphase)</span><span>+${fmtEur(snap.newDep)}</span></div>
       <div><span>+ Reinvestierte Netto-Dividenden</span><span>+${fmtEur(snap.reinvDiv)}</span></div>
       <div><span>+ Kurszuwachs</span><span>+${fmtEur(snap.priceGain)}</span></div>
       <div><span>= Depot mit ${snap.age} (nominal)</span><span>${fmtEur(snap.nom)}</span></div>
@@ -918,10 +1029,12 @@ function render(){
 
 function syncInputsFromState(){
   Object.keys(DEFAULTS).forEach((k) => {
+    if (k === 'fixedExpenses') return;
     const el = document.getElementById(k);
     if (!el) return;
     el.value = (state[k] === null || state[k] === undefined) ? '' : String(state[k]);
   });
+  renderRatesList();
 }
 
 function bindInputs(){
@@ -931,6 +1044,19 @@ function bindInputs(){
     const sel = document.getElementById('withdrawMode');
     if (sel) sel.value = state.withdrawMode;
     saveState(); render();
+  };
+
+  document.getElementById('addRateBtn').onclick = () => {
+    const name = (document.getElementById('newRateName').value || '').trim() || 'Rate';
+    const amount = Number(document.getElementById('newRateAmt').value) || 0;
+    const endAge = Number(document.getElementById('newRateEndAge').value) || (Math.floor(state.currentAge) + 3);
+    if (amount <= 0) return;
+    if (!Array.isArray(state.fixedExpenses)) state.fixedExpenses = [];
+    state.fixedExpenses.push({ name, amount, endAge });
+    document.getElementById('newRateName').value = '';
+    document.getElementById('newRateAmt').value = '';
+    document.getElementById('newRateEndAge').value = '';
+    saveState(); renderRatesList(); render();
   };
 
   document.querySelectorAll('#pathSeg button').forEach((b) => {
@@ -972,6 +1098,7 @@ function bindInputs(){
   });
 
   Object.keys(DEFAULTS).forEach((k) => {
+    if (k === 'fixedExpenses') return;
     const el = document.getElementById(k);
     if (!el) return;
     const ev = (el.tagName === 'SELECT') ? 'change' : 'input';
@@ -997,7 +1124,6 @@ function bindInputs(){
   });
 }
 
-// Presets & Backup
 function loadPresets(){ try { return JSON.parse(localStorage.getItem(PRESETS_KEY) || '[]'); } catch { return []; } }
 function savePresets(list){ try { localStorage.setItem(PRESETS_KEY, JSON.stringify(list)); } catch {} }
 function renderPresets(){
@@ -1018,6 +1144,7 @@ function renderPresets(){
       const p = loadPresets()[Number(b.dataset.load)];
       if (!p) return;
       state = { ...DEFAULTS, ...p.data };
+      if (!Array.isArray(state.fixedExpenses)) state.fixedExpenses = [];
       saveState(); syncInputsFromState(); render();
     };
   });
@@ -1048,18 +1175,24 @@ document.getElementById('importFile').onchange = (e) => {
   if (!file) return;
   const r = new FileReader();
   r.onload = () => {
-    try { state = { ...DEFAULTS, ...JSON.parse(r.result) }; saveState(); syncInputsFromState(); render(); alert('Profil importiert.'); }
-    catch { alert('Ungültige JSON-Datei.'); }
+    try {
+      state = { ...DEFAULTS, ...JSON.parse(r.result) };
+      if (!Array.isArray(state.fixedExpenses)) state.fixedExpenses = [];
+      saveState(); syncInputsFromState(); render(); alert('Profil importiert.');
+    } catch { alert('Ungültige JSON-Datei.'); }
   };
   r.readAsText(file);
 };
 document.getElementById('applyQuickBtn').onclick = () => {
-  try { state = { ...state, ...JSON.parse(document.getElementById('quickJson').value) }; saveState(); syncInputsFromState(); render(); alert('Werte übernommen.'); }
-  catch { alert('Ungültiges JSON-Format.'); }
+  try {
+    state = { ...state, ...JSON.parse(document.getElementById('quickJson').value) };
+    if (!Array.isArray(state.fixedExpenses)) state.fixedExpenses = [];
+    saveState(); syncInputsFromState(); render(); alert('Werte übernommen.');
+  } catch { alert('Ungültiges JSON-Format.'); }
 };
 document.getElementById('resetBtn').onclick = () => {
   if (!confirm('Auf Standardwerte zurücksetzen?')) return;
-  state = { ...DEFAULTS }; saveState(); syncInputsFromState(); render();
+  state = { ...DEFAULTS, fixedExpenses: [] }; saveState(); syncInputsFromState(); render();
 };
 
 document.querySelectorAll('nav button').forEach((btn) => {
