@@ -15,6 +15,7 @@ const DEFAULTS = {
   beamterPastYears: 4.0,
   saveMode: 'manual',
   autoSaveShare: 100,
+  activeMinNet: 0,
   aNet100Kids: 3900,
   aNet100NoKids: 3600,
   aNet75Kids: 3050,
@@ -166,14 +167,21 @@ function activeCashflowAt(s, age, serviceEnd, bRetNetNom){
   const totalIn = aActNet + bActNet + kgNet;
   const totalOut = living + pkvAct + rates + avdSave;
   const freeCash = totalIn - totalOut;
-  const depotSave = (age < serviceEnd)
-    ? (s.saveMode === 'auto'
-        ? Math.max(0, freeCash * ((Number(s.autoSaveShare) || 100) / 100))
-        : saveRateAt(s, age) * Math.pow(1 + (Number(s.saveDyn) || 0) / 100, yrs))
-    : 0;
+
+  const minNetBase = Math.max(0, Number(s.activeMinNet) || 0);
+  const minNeedNom = (age < serviceEnd && minNetBase > 0) ? (minNetBase * deflator + pkvAct) : 0;
+  const activeShortfall = (age < serviceEnd && minNeedNom > 0) ? Math.max(0, minNeedNom - totalIn) : 0;
+
+  let depotSave = 0;
+  if (age < serviceEnd && activeShortfall <= 0){
+    const rawSave = (s.saveMode === 'auto')
+      ? Math.max(0, freeCash * ((Number(s.autoSaveShare) || 100) / 100))
+      : saveRateAt(s, age) * Math.pow(1 + (Number(s.saveDyn) || 0) / 100, yrs);
+    depotSave = minNeedNom > 0 ? Math.min(rawSave, Math.max(0, totalIn - minNeedNom)) : rawSave;
+  }
   const budgetGap = freeCash - depotSave;
   const saveRatePct = totalIn > 0 ? ((depotSave + avdSave) / totalIn) * 100 : 0;
-  return { kids, aActNet, bActNet, kgNet, totalIn, living, pkvAct, rates, avdSave, totalOut, freeCash, depotSave, budgetGap, saveRatePct };
+  return { kids, aActNet, bActNet, kgNet, totalIn, living, pkvAct, rates, avdSave, totalOut, freeCash, depotSave, budgetGap, saveRatePct, minNeedNom, activeShortfall };
 }
 
 function avdSubsidy(annualEigen, childCount){
@@ -385,6 +393,25 @@ function simulatePath(s, pathId){
   let snapAtDivStart = null, snapAt67 = null, snapAtDrawStart = null;
   let accumDeficitYears = 0;
 
+  function evalActiveTopUp(shortfallYr, deflator, depotVal, cbVal, dt){
+    if (shortfallYr <= 0 || depotVal <= 0) return { divUsed: 0, sellGross: 0, sellNet: 0, divNetAvail: 0 };
+    const grossDiv = depotVal * divYield * dt;
+    const allowDt = allowance * dt;
+    const netDiv = netDividendYear(grossDiv, allowDt, depTax);
+    const remAllow = Math.max(0, allowDt - grossDiv);
+    const divUsed = Math.min(netDiv, shortfallYr);
+    const remNeed = shortfallYr - divUsed;
+    let sellGross = 0, sellNet = 0;
+    if (remNeed > 0 && drawEnabled){
+      const floorNom = targetReal ? targetInput * deflator : targetInput;
+      const maxSellable = Math.max(0, depotVal - floorNom);
+      const res = grossSellForNet(remNeed, depotVal, cbVal, remAllow, depTax, maxSellable);
+      sellGross = res.gross;
+      sellNet = res.net;
+    }
+    return { divUsed, sellGross, sellNet, divNetAvail: netDiv };
+  }
+
   function advanceDepotAccum(yearsFrac, ageMid, isWithdrawingDiv, isSaving){
     if (yearsFrac <= 0) return;
     const flMid = fixedFlowsAt(ageMid);
@@ -394,13 +421,36 @@ function simulatePath(s, pathId){
     const avgCap = depot + extDep * 0.5;
     const pGain = avgCap * (Math.pow(1 + priceRet, yearsFrac) - 1);
     const grossDiv = avgCap * divYield * yearsFrac;
-    const netDiv = netDividendYear(grossDiv, allowance * yearsFrac, depTax);
+    const allowDt = allowance * yearsFrac;
+    const netDiv = netDividendYear(grossDiv, allowDt, depTax);
 
     depot += extDep + pGain;
     costBasis += extDep;
     cumNewDeposits += extDep;
     cumPriceGain += pGain;
-    if (!isWithdrawingDiv){
+
+    if (cf.activeShortfall > 0){
+      const shortfallYr = cf.activeShortfall * 12 * yearsFrac;
+      const divUsed = isWithdrawingDiv ? 0 : Math.min(netDiv, shortfallYr);
+      const reinvDiv = isWithdrawingDiv ? 0 : (netDiv - divUsed);
+      if (reinvDiv > 0){
+        depot += reinvDiv;
+        costBasis += reinvDiv;
+        cumReinvestedDiv += reinvDiv;
+      }
+      const remNeed = shortfallYr - divUsed;
+      if (remNeed > 0 && drawEnabled){
+        const floorNom = targetReal ? targetInput * flMid.deflator : targetInput;
+        const maxSellable = Math.max(0, depot - floorNom);
+        const remAllow = Math.max(0, allowDt - grossDiv);
+        const res = grossSellForNet(remNeed, depot, costBasis, remAllow, depTax, maxSellable);
+        if (res.gross > 0 && depot > 0){
+          costBasis *= (1 - Math.min(1, res.gross / depot));
+          depot = Math.max(0, depot - res.gross);
+          cumSoldGross += res.gross;
+        }
+      }
+    } else if (!isWithdrawingDiv){
       depot += netDiv;
       costBasis += netDiv;
       cumReinvestedDiv += netDiv;
@@ -513,7 +563,15 @@ function simulatePath(s, pathId){
 
     const fl = fixedFlowsAt(age);
     const cf = activeCashflowAt(s, age, serviceEnd, fl.bNetNom);
-    if (age < serviceEnd && cf.budgetGap < -1) accumDeficitYears++;
+    let actDivUsedMonNom = 0, actSellUsedMonNom = 0;
+    if (age < serviceEnd && cf.activeShortfall > 0){
+      const tu = evalActiveTopUp(cf.activeShortfall * 12, fl.deflator, depot, costBasis, 1);
+      actDivUsedMonNom = tu.divUsed / 12;
+      actSellUsedMonNom = tu.sellNet / 12;
+    }
+    const actAvailNom = cf.totalIn + actDivUsedMonNom + actSellUsedMonNom;
+    const effBudgetGapNom = cf.freeCash + actDivUsedMonNom + actSellUsedMonNom - cf.depotSave;
+    if (age < serviceEnd && effBudgetGapNom < -1) accumDeficitYears++;
 
     let divNetMonNom = 0, sellNetMonNom = 0, savedSurplusMonNom = 0, divTaxYr = 0, sellTaxYr = 0;
     if (needMode){
@@ -567,9 +625,13 @@ function simulatePath(s, pathId){
       aActNet: cf.aActNet * scale,
       bActNet: cf.bActNet * scale,
       kgNet: cf.kgNet * scale,
+      actDivUsed: actDivUsedMonNom * scale,
+      actSellUsed: actSellUsedMonNom * scale,
+      actMinNeed: cf.minNeedNom * scale,
       actIn: cf.totalIn * scale,
-      actInNom: cf.totalIn,
-      actInReal: cf.totalIn / fl.deflator,
+      actInNom: actAvailNom,
+      actInReal: actAvailNom / fl.deflator,
+      actAvail: actAvailNom * scale,
       living: cf.living * scale,
       pkvAct: cf.pkvAct * scale,
       rates: cf.rates * scale,
@@ -578,7 +640,7 @@ function simulatePath(s, pathId){
       freeCash: cf.freeCash * scale,
       depotSave: cf.depotSave * scale,
       depotSaveNom: cf.depotSave,
-      budgetGap: cf.budgetGap * scale,
+      budgetGap: effBudgetGapNom * scale,
       saveRatePct: cf.saveRatePct,
       aNet: fl.aNetNom * scale,
       bNet: fl.bNetNom * scale,
@@ -652,8 +714,12 @@ function altValText(nom, real){
 
 function wealthPhaseLabel(s, cur, age){
   if (s.withdrawMode === 'need'){
-    if (age < cur.serviceEnd) return 'Ansparphase';
     const r = cur.at(age);
+    if (age < cur.serviceEnd){
+      if (r.actSellUsed > 1) return 'Teilzeit (Depot-Auffüllung)';
+      if (r.actDivUsed > 1) return 'Teilzeit (Div.-Auffüllung)';
+      return 'Ansparphase';
+    }
     if (r.sellNet > 1) return 'Bedarf (inkl. Entsparen)';
     if (r.savedSurplus > 1) return 'Bedarf gedeckt (+Sparen)';
     return 'Bedarfs-Entnahme';
@@ -745,24 +811,35 @@ function renderHeroAndIncome(cur){
   const dEl = document.getElementById('heroDelta');
 
   if (r.inActive){
+    const topUp = (r.actDivUsed || 0) + (r.actSellUsed || 0);
     const altIn = state.realView ? `Konto (nominal): ${fmtEur(r.actInNom)}/M.` : `Kaufkraft 2026: ${fmtEur(r.actInReal)}/M.`;
     document.getElementById('heroLabel').textContent = `Einzahlphase · Haushalts-Einnahmen · Alter ${r.age} (${modeTxt})`;
-    document.getElementById('heroValue').textContent = fmtEur(r.actIn) + ' / M.';
-    dEl.className = 'hero-delta ' + (r.budgetGap >= -1 ? 'pos' : 'neg');
-    dEl.textContent = r.budgetGap >= -1
-      ? `▲ Depot-Sparrate: ${fmtEur(r.depotSave)}/M. · Sparquote ${fmtPct(r.saveRatePct)}`
-      : `▼ Budget-Lücke: ${fmtEur(r.budgetGap)}/M. (Ausgaben zu hoch)`;
+    document.getElementById('heroValue').textContent = fmtEur(r.actAvail) + ' / M.';
+    if (topUp > 1){
+      const hitFloor = r.actAvail + 1 < r.actMinNeed;
+      dEl.className = 'hero-delta ' + (hitFloor ? 'neg' : 'pos');
+      dEl.textContent = hitFloor
+        ? `▼ Untergrenze erreicht · aufgefüllt um +${fmtEur(topUp)}/M.`
+        : `✓ Mindest-Einkommen aufgefüllt: +${fmtEur(r.actDivUsed)} Div.` + (r.actSellUsed > 1 ? ` · +${fmtEur(r.actSellUsed)} Depot` : '');
+    } else {
+      dEl.className = 'hero-delta ' + (r.budgetGap >= -1 ? 'pos' : 'neg');
+      dEl.textContent = r.budgetGap >= -1
+        ? `▲ Depot-Sparrate: ${fmtEur(r.depotSave)}/M. · Sparquote ${fmtPct(r.saveRatePct)}`
+        : `▼ Budget-Lücke: ${fmtEur(r.budgetGap)}/M. (Ausgaben zu hoch)`;
+    }
     document.getElementById('heroSub').textContent =
       `${altIn} · Ausgaben: ${fmtEur(r.actOut)} · Puffer: ${fmtEur(r.budgetGap)} · Vermögen: ${fmtCompact(r.totalWealth)}`;
     document.getElementById('incTitle').textContent = 'Einzahlphase · Cashflow';
-    document.getElementById('incSub').textContent = 'Balken: Ralf + Jana + KG · Rot: Ausgaben · Grün gestrichelt: Ausgaben + Depot-Sparrate';
+    document.getElementById('incSub').textContent = 'Balken: Ralf + Jana + KG/Div./Entsp. · Rot: Ausgaben / Mindest-Einkommen · Grün gestrichelt: inkl. Sparrate';
     document.getElementById('incomeScrubInfo').innerHTML =
       `<span class="age-chip">Alter ${r.age}</span>` +
       `<span>Ralf: <strong>${fmtEur(r.aActNet)}</strong></span>` +
       `<span>Jana: <strong>${fmtEur(r.bActNet)}</strong></span>` +
       (r.kgNet > 0 ? `<span>KG (${r.kids}): <strong>${fmtEur(r.kgNet)}</strong></span>` : '') +
+      (r.actDivUsed > 1 ? `<span style="color:#ffb800">Div: <strong>+${fmtEur(r.actDivUsed)}</strong></span>` : '') +
+      (r.actSellUsed > 1 ? `<span class="ok">Entsp.: <strong>+${fmtEur(r.actSellUsed)}</strong></span>` : '') +
       `<span class="bad">Ausg.: <strong>−${fmtEur(r.actOut)}</strong></span>` +
-      `<span class="ok">Sparr.: <strong>${fmtEur(r.depotSave)}</strong></span>` +
+      (r.depotSave > 0 ? `<span class="ok">Sparr.: <strong>${fmtEur(r.depotSave)}</strong></span>` : '') +
       `<span style="color:var(--muted)">(${altValText(r.actInNom, r.actInReal)})</span>`;
   } else {
     const pct = r.goal > 0 ? (r.gap / r.goal) * 100 : 0;
@@ -852,7 +929,9 @@ function renderAnalytics(resA, resB, resC, cur){
   const dItems = dr.inActive ? [
     { label: 'Lohn Ralf', val: dr.aActNet, col: '#ffffff' },
     { label: 'Lohn / Rente Jana', val: dr.bActNet, col: '#5e9eff' },
-    { label: 'Kindergeld', val: dr.kgNet, col: '#ffb800' }
+    { label: 'Kindergeld', val: dr.kgNet, col: '#ffb800' },
+    ...(dr.actDivUsed > 1 ? [{ label: 'Dividenden (Auff.)', val: dr.actDivUsed, col: '#ff9500' }] : []),
+    ...(dr.actSellUsed > 1 ? [{ label: 'Depot-Entsparen', val: dr.actSellUsed, col: '#00d68f' }] : [])
   ] : [
     { label: 'Ralf', val: dr.aNet, col: '#ffffff' },
     { label: 'Jana', val: dr.bNet, col: '#5e9eff' },
@@ -864,7 +943,7 @@ function renderAnalytics(resA, resB, resC, cur){
   drawDonutChart(
     document.getElementById('donutChart'),
     dItems,
-    fmtEur(dr.inActive ? dr.actIn : dr.netAfterPkv),
+    fmtEur(dr.inActive ? dr.actAvail : dr.netAfterPkv),
     dr.inActive ? altValText(dr.actInNom, dr.actInReal) : altValText(dr.netAfterPkvNom, dr.netAfterPkvReal)
   );
   document.getElementById('donutList').innerHTML = dItems.map((it) => {
@@ -893,8 +972,14 @@ function renderAnalytics(resA, resB, resC, cur){
 
   const accRows = cur.rows.filter((r) => r.inActive);
   document.getElementById('accumTbl').innerHTML =
-    '<thead><tr><th>Alter</th><th>Ralf</th><th>Jana</th><th>KG</th><th>Ausgaben</th><th>Depot-Sparr.</th><th>Puffer</th><th>Quote</th></tr></thead><tbody>' +
-    accRows.map((r) => `<tr><td>${r.age}</td><td>${fmtEur(r.aActNet)}</td><td>${fmtEur(r.bActNet)}</td><td>${fmtEur(r.kgNet)}</td><td class="bad">−${fmtEur(r.actOut)}</td><td class="ok"><strong>${fmtEur(r.depotSave)}</strong></td><td class="${r.budgetGap >= -1 ? 'ok' : 'bad'}">${fmtEur(r.budgetGap)}</td><td>${fmtPct(r.saveRatePct)}</td></tr>`).join('') +
+    '<thead><tr><th>Alter</th><th>Ralf</th><th>Jana</th><th>KG</th><th>Ausgaben</th><th>Sparr. / Auff.</th><th>Puffer</th><th>Quote</th></tr></thead><tbody>' +
+    accRows.map((r) => {
+      const topUp = (r.actDivUsed || 0) + (r.actSellUsed || 0);
+      const colSave = topUp > 1
+        ? `<td style="color:#ffb800"><strong>+${fmtEur(topUp)} Auff.</strong></td>`
+        : `<td class="ok"><strong>${fmtEur(r.depotSave)}</strong></td>`;
+      return `<tr><td>${r.age}</td><td>${fmtEur(r.aActNet)}</td><td>${fmtEur(r.bActNet)}</td><td>${fmtEur(r.kgNet)}</td><td class="bad">−${fmtEur(r.actOut)}</td>${colSave}<td class="${r.budgetGap >= -1 ? 'ok' : 'bad'}">${fmtEur(r.budgetGap)}</td><td>${fmtPct(r.saveRatePct)}</td></tr>`;
+    }).join('') +
     '</tbody>';
 
   const wAges = [Math.floor(state.currentAge), 50, 55, 60, cur.serviceEnd, Number(state.avdStart), 67, 75, Number(state.avdEnd), 90, 95, 100]
@@ -1006,8 +1091,11 @@ function render(){
       return `<tr><td>${a}</td><td>${fmtEur(r.aNet + r.bNet)}</td><td>${fmtEur(r.avdNet)}</td><td>${fmtEur(r.divNet)}</td><td class="ok">${fmtEur(r.sellNet)}</td><td class="bad">−${fmtEur(r.pkv)}</td><td><strong>${fmtEur(r.netAfterPkv)}</strong><div style="font-size:10px;color:var(--muted)">${altValText(r.netAfterPkvNom, r.netAfterPkvReal)}</div></td>${colLast}</tr>`;
     }).join('') + '</tbody>';
 
+  const minTxt = Number(state.activeMinNet) > 0
+    ? ` · Mindest-Einkommen aktiv: ${fmtEur(Number(state.activeMinNet))}/M. nach PKV (bei Lücke automatisch aus Dividenden & Depot aufgefüllt)`
+    : '';
   document.getElementById('accumSummary').innerHTML =
-    `<strong>Heute (Alter ${rNow.age}):</strong> Einnahmen ${fmtEur(rNow.actIn)} (Ralf ${fmtEur(rNow.aActNet)} · Jana ${fmtEur(rNow.bActNet)} · KG ${fmtEur(rNow.kgNet)}) − Ausgaben ${fmtEur(rNow.actOut)} = <strong>Depot-Sparrate ${fmtEur(rNow.depotSave)}/M.</strong> · Puffer ${fmtEur(rNow.budgetGap)}/M. (Sparquote ${fmtPct(rNow.saveRatePct)}).`;
+    `<strong>Heute (Alter ${rNow.age}):</strong> Einnahmen ${fmtEur(rNow.actAvail)} (Ralf ${fmtEur(rNow.aActNet)} · Jana ${fmtEur(rNow.bActNet)} · KG ${fmtEur(rNow.kgNet)}) − Ausgaben ${fmtEur(rNow.actOut)} = <strong>Depot-Sparrate ${fmtEur(rNow.depotSave)}/M.</strong> · Puffer ${fmtEur(rNow.budgetGap)}/M. (Sparquote ${fmtPct(rNow.saveRatePct)})${minTxt}.`;
 
   document.getElementById('modeExplain').innerHTML = cur.needMode
     ? '<strong>Nur Bedarf aktiv:</strong> Reihenfolge zur Bedarfsdeckung: <strong>1. Pension/Rente → 2. AVD → 3. Dividenden → 4. Depot-Entsparen (bis Untergrenze)</strong>. Alles darüber bleibt im Depot und wird automatisch weitergespart.'
@@ -1254,7 +1342,7 @@ function bindInputs(){
 }
 
 if ('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js?v=7h').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=7i').catch(() => {});
 }
 
 syncInputsFromState();
