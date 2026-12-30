@@ -72,7 +72,7 @@ const IncomeChart = {
     const padL = 48, padR = 12, padT = 16, padB = 26;
     const cw = W - padL - padR, ch = H - padT - padB;
     const maxVal = Math.max(2000, ...sub.map((r) => {
-      if (r.inActive) return Math.max(r.actIn, r.actOut + r.depotSave);
+      if (r.inActive) return Math.max(r.actIn + (r.actDivUsed || 0) + (r.actSellUsed || 0), r.actOut + r.depotSave, r.actMinNeed || 0);
       return Math.max(r.totalBeforePkv + (r.surplusFixed || 0), r.goal + r.pkv);
     })) * 1.12;
 
@@ -97,7 +97,12 @@ const IncomeChart = {
       let yCur = padT + ch;
       let segs;
       if (r.inActive){
-        segs = [[r.aActNet, '#ffffff'], [r.bActNet, '#5e9eff'], [r.kgNet, '#ffb800']];
+        segs = [
+          [r.aActNet, '#ffffff'],
+          [r.bActNet, '#5e9eff'],
+          [r.kgNet + (r.actDivUsed || 0), '#ffb800'],
+          [r.actSellUsed || 0, '#00d68f']
+        ];
       } else if ((r.surplusFixed || 0) > 0.5){
         const needCap = r.goal + r.pkv;
         const aUsed = Math.min(r.aNet, needCap);
@@ -159,7 +164,7 @@ const IncomeChart = {
     ctx.beginPath();
     sub.forEach((r, i) => {
       const x = padL + (i + 0.5) * stepW;
-      const lineVal = r.inActive ? r.actOut : (r.goal + r.pkv);
+      const lineVal = r.inActive ? Math.max(r.actOut, r.actMinNeed || 0) : (r.goal + r.pkv);
       const y = padT + ch - (lineVal / maxVal) * ch;
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
@@ -327,7 +332,7 @@ const CompareChart = {
           if (a >= res.serviceEnd) cum += r.netAfterPkv * 12;
           return cum;
         }
-        return r.inActive ? r.actIn : r.netAfterPkv;
+        return r.inActive ? (r.actIn + (r.actDivUsed || 0) + (r.actSellUsed || 0)) : r.netAfterPkv;
       });
     };
     const sA = getSeries(resA), sB = getSeries(resB), sC = getSeries(resC);

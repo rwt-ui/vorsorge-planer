@@ -9,7 +9,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <title>Vorsorge-Planer · Ralf &amp; Jana</title>
-<link rel="stylesheet" href="./styles.css?v=7h">
+<link rel="stylesheet" href="./styles.css?v=7i">
 </head>
 <body>
 <header>
@@ -18,7 +18,7 @@
       <div class="brand">
         <div class="brand-dot"></div>
         <span>Ralf &amp; Jana</span>
-        <span class="badge" style="margin-left:4px;font-size:10px">v7h</span>
+        <span class="badge" style="margin-left:4px;font-size:10px">v7i</span>
       </div>
       <div class="head-actions">
         <button class="pill-btn" id="installBtn" style="display:none">App laden</button>
@@ -216,6 +216,8 @@
           <label>Überschuss-Sparanteil <span id="v_autoSaveShare"></span></label>
           <input type="range" id="autoSaveShare" min="20" max="100" step="5">
         </div>
+        <div class="field"><label>Mindest-Einkommen aktiv (€/M. nach PKV, 0 = aus)</label><input type="number" id="activeMinNet" step="100" min="0"></div>
+        <div class="field"><label>Lebenshaltung heute (ohne Raten/PKV/AVD, €)</label><input type="number" id="livingMonthly" step="50" min="0"></div>
         <div class="field"><label>Ralf Netto 100 % (2 Kinder, €)</label><input type="number" id="aNet100Kids" step="10" min="0"></div>
         <div class="field"><label>Ralf Netto 100 % (nur Ehe, €)</label><input type="number" id="aNet100NoKids" step="10" min="0"></div>
         <div class="field"><label>Ralf Netto 75 % (2 Kinder, €)</label><input type="number" id="aNet75Kids" step="10" min="0"></div>
@@ -227,7 +229,6 @@
         <div class="field"><label>Jana Netto 100 % (€/M.)</label><input type="number" id="bNetFull" step="50" min="0"></div>
         <div class="field"><label>Kindergeld je Kind (€/M.)</label><input type="number" id="kindergeldAmt" step="1" min="0"></div>
         <div class="field"><label>PKV aktiv heute (90 % Beihilfe, €/M.)</label><input type="number" id="pkvActive" step="10" min="0"></div>
-        <div class="field"><label>Lebenshaltung heute (ohne Raten/PKV/AVD, €)</label><input type="number" id="livingMonthly" step="50" min="0"></div>
       </div>
 
       <h3 style="margin-top:14px">Befristete Fixkosten / Raten</h3>
@@ -506,7 +507,7 @@
   </button>
 </nav>
 
-<script src="./charts.js?v=7h"></script>
-<script src="./app.js?v=7h"></script>
+<script src="./charts.js?v=7i"></script>
+<script src="./app.js?v=7i"></script>
 </body>
 </html>
